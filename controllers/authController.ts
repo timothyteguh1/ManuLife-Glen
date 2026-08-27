@@ -1,5 +1,16 @@
 import { supabase } from "@/lib/supabase";
 
+// Terjemahkan pesan error umum dari Supabase Auth ke Bahasa Indonesia yang jelas
+function translateAuthError(message: string): string {
+  const map: Record<string, string> = {
+    "Invalid login credentials": "Email atau password salah.",
+    "Email not confirmed": "Email belum dikonfirmasi.",
+    "User already registered": "Email sudah terdaftar.",
+    "Password should be at least 6 characters": "Password minimal 6 karakter.",
+  };
+  return map[message] || message;
+}
+
 export const loginUser = async (email: string, password: string) => {
   try {
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
@@ -7,7 +18,7 @@ export const loginUser = async (email: string, password: string) => {
       password,
     });
 
-    if (authError) throw authError;
+    if (authError) throw new Error(translateAuthError(authError.message));
     if (!authData.user) throw new Error("User tidak ditemukan.");
 
     const { data: profileData, error: profileError } = await supabase

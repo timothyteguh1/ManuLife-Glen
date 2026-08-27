@@ -8,10 +8,11 @@ import { Banner } from "@/components/ui/banner";
 
 import { OverviewTab } from "@/components/admin/overview-tab";
 import { AgentsTab } from "@/components/admin/agents-tab";
+import { LmsTab } from "@/components/admin/lms-tab";
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"overview" | "agents">("agents");
+  const [activeTab, setActiveTab] = useState<"overview" | "agents" | "lms">("agents");
   
   // State khusus untuk Modal Logout
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
@@ -70,6 +71,7 @@ export default function AdminDashboard() {
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-gray-500">
             <button onClick={() => setActiveTab("overview")} className={`transition-colors hover:text-gray-900 ${activeTab === "overview" ? "text-gray-900 font-semibold" : ""}`}>Overview</button>
             <button onClick={() => setActiveTab("agents")} className={`transition-colors hover:text-gray-900 ${activeTab === "agents" ? "text-gray-900 font-semibold" : ""}`}>Manajemen Agen</button>
+            <button onClick={() => setActiveTab("lms")} className={`transition-colors hover:text-gray-900 ${activeTab === "lms" ? "text-gray-900 font-semibold" : ""}`}>Materi Pelatihan</button>
           </nav>
         </div>
 
@@ -99,9 +101,10 @@ export default function AdminDashboard() {
         <div className="md:hidden flex items-center gap-2 p-1 bg-gray-100 rounded-lg w-full mb-6">
           <button onClick={() => setActiveTab("overview")} className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${activeTab === "overview" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Overview</button>
           <button onClick={() => setActiveTab("agents")} className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${activeTab === "agents" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Agen</button>
+          <button onClick={() => setActiveTab("lms")} className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${activeTab === "lms" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Materi</button>
         </div>
 
-        {activeTab === "overview" ? <OverviewTab /> : <AgentsTab />}
+        {activeTab === "overview" ? <OverviewTab /> : activeTab === "agents" ? <AgentsTab /> : <LmsTab />}
 
       </main>
     </div>

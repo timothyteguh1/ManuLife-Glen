@@ -1,24 +1,15 @@
-"use client";
-import { motion, AnimatePresence } from "framer-motion";
-import { usePathname } from "next/navigation";
+import AgentNavbar from '@/components/agent/agent-navbar';
+import { ReactNode } from 'react';
 
-export default function AgentLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+export default function AgentLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      <main className="flex-1 overflow-x-hidden overflow-y-auto">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="h-full"
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+    <div className="min-h-screen bg-slate-50/50 dark:bg-background flex flex-col">
+      {/* Header Sticky Glassmorphism */}
+      <AgentNavbar />
+      
+      {/* Konten Utama akan dirender di sini */}
+      <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        {children}
       </main>
     </div>
   );
