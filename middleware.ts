@@ -28,16 +28,19 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // 2. Ambil data user yang sedang login (menggunakan getUser untuk keamanan server)
+  // 2. Ambil data user yang sedang login
   const { data: { user } } = await supabase.auth.getUser();
 
   const url = request.nextUrl.clone();
   const path = url.pathname;
 
   // 3. Aturan untuk tamu (belum login)
-  if (!user && (path.startsWith('/admin') || path.startsWith('/agent'))) {
-    url.pathname = '/login';
-    return NextResponse.redirect(url);
+  if (!user) {
+    // Jika tamu membuka halaman utama (/) atau halaman terproteksi, usir ke /login
+    if (path === '/' || path.startsWith('/admin') || path.startsWith('/agent')) {
+      url.pathname = '/login';
+      return NextResponse.redirect(url);
+    }
   }
 
   // 4. Aturan untuk user (sudah login)
@@ -50,8 +53,8 @@ export async function middleware(request: NextRequest) {
 
     const role = profile?.role;
 
-    // Jika masuk ke halaman login, kembalikan ke dashboard
-    if (path === '/login') {
+    // Jika user yg sudah login mencoba buka /login atau / (halaman awal), kembalikan ke dashboard!
+    if (path === '/login' || path === '/') {
       url.pathname = role === 'admin' ? '/admin' : '/agent';
       return NextResponse.redirect(url);
     }
@@ -73,5 +76,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/agent/:path*', '/login'],
+  // PASTIKAN menambahkan '/' di dalam array matcher ini agar diawasi!
+  matcher: ['/', '/admin/:path*', '/agent/:path*', '/login'],
 };
