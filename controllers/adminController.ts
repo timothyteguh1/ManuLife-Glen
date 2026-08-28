@@ -130,7 +130,7 @@ export async function getAgentsList() {
     // Ambil agen
     const { data: agents, error: agentsError } = await supabaseAdmin
       .from('profiles')
-      .select('id, full_name, agency_team')
+      .select('id, full_name, agency_team, avatar_url')
       .eq('role', 'agent');
     if (agentsError) throw agentsError;
 
@@ -147,6 +147,14 @@ export async function getAgentsList() {
       .eq('is_completed', true);
     if (progError) throw progError;
 
+    // Ambil email dari auth.users (tidak ada di tabel profiles)
+    const { data: authList, error: authListError } = await supabaseAdmin.auth.admin.listUsers();
+    if (authListError) throw authListError;
+    const emailMap: Record<string, string> = {};
+    authList.users.forEach((u) => {
+      emailMap[u.id] = u.email || '';
+    });
+
     // Gabungkan data
     const agentsList = agents.map(agent => {
       const completedModules = progress.filter(p => p.agent_id === agent.id).length;
@@ -158,6 +166,8 @@ export async function getAgentsList() {
         id: agent.id,
         full_name: agent.full_name || 'Tanpa Nama',
         agency_team: agent.agency_team || 'Belum masuk tim',
+        avatar_url: agent.avatar_url || null,
+        email: emailMap[agent.id] || '',
         progress_percentage: percentage
       };
     });
@@ -165,5 +175,58 @@ export async function getAgentsList() {
     return { success: true, data: agentsList };
   } catch (error: any) {
     return { success: false, message: error.message };
+  }
+}
+
+// ------------------------------------------------------------
+// Reset password agent (dipakai saat agent lupa password).
+// Admin input password baru secara manual, langsung berlaku.
+// ------------------------------------------------------------
+export async function resetAgentPassword(agentId: string, newPassword: string) {
+  try {
+    if (newPassword.length < 8) {
+      throw new Error("Password baru minimal 8 karakter.");
+    }
+
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(agentId, {
+      password: newPassword,
+    });
+
+    if (error) throw new Error(error.message);
+
+    return { success: true, message: "Password agent berhasil direset." };
+  } catch (error: any) {
+    return { success: false, message: error.message || "Gagal mereset password." };
+  }
+}
+
+// ------------------------------------------------------------
+// Edit data dasar agent (nama, tim) oleh admin.
+// ------------------------------------------------------------
+export async function updateAgentProfile(
+  agentId: string,
+  data: { full_name?: string; agency_team?: string; phone_number?: string }
+) {
+  try {
+    const { error } = await supabaseAdmin.from("profiles").update(data).eq("id", agentId);
+    if (error) throw error;
+
+    return { success: true, message: "Data agent berhasil diperbarui." };
+  } catch (error: any) {
+    return { success: false, message: error.message || "Gagal memperbarui data agent." };
+  }
+}
+
+// ------------------------------------------------------------
+// Hapus akun agent secara permanen (auth.users + profiles via cascade).
+// ------------------------------------------------------------
+export async function deleteAgent(agentId: string) {
+  try {
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(agentId);
+    if (error) throw new Error(error.message);
+
+    return { success: true, message: "Akun agent berhasil dihapus." };
+  } catch (error: any) {
+    return { success: false, message: error.message || "Gagal menghapus akun agent." };
   }
 }

@@ -100,13 +100,25 @@ export async function updatePdfProgress(
   // (misal agent scroll balik ke halaman awal untuk review)
   const { data: existing } = await supabase
     .from("agent_progress")
-    .select("last_page_read")
+    .select("last_page_read, total_pages")
     .eq("agent_id", agentId)
     .eq("module_id", moduleId)
     .eq("chapter_id", chapterId)
     .maybeSingle();
 
-  const highestPageReached = Math.max(existing?.last_page_read || 0, currentPage);
+  // Kalau jumlah halaman dokumen berubah (admin mengganti file chapter dengan
+  // PDF yang lebih pendek), progress lama bisa melebihi dokumen baru.
+  // Reset ke halaman saat ini supaya data tidak menyimpan halaman yang tidak ada.
+  const documentChanged =
+    existing?.total_pages != null && existing.total_pages !== totalPages;
+
+  const previousPage = documentChanged ? 0 : existing?.last_page_read || 0;
+
+  // Clamp ke jumlah halaman dokumen yang berlaku sekarang
+  const highestPageReached = Math.min(
+    Math.max(previousPage, currentPage),
+    totalPages
+  );
   const isCompleted = highestPageReached >= totalPages;
 
   const { error } = await supabase.from("agent_progress").upsert(
@@ -116,6 +128,8 @@ export async function updatePdfProgress(
       chapter_id: chapterId,
       last_page_read: highestPageReached,
       total_pages: totalPages,
+      // Bersihkan field khusus video (kasus chapter video diganti jadi PDF)
+      watch_percentage: 0,
       is_completed: isCompleted,
       completed_at: isCompleted ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
@@ -145,13 +159,18 @@ export async function updateVideoProgress(
 
   const { data: existing } = await supabase
     .from("agent_progress")
-    .select("watch_percentage")
+    .select("watch_percentage, total_pages, last_page_read")
     .eq("agent_id", agentId)
     .eq("module_id", moduleId)
     .eq("chapter_id", chapterId)
     .maybeSingle();
 
-  const highestWatched = Math.max(existing?.watch_percentage || 0, currentWatchPercentage);
+  // Kalau chapter ini sebelumnya berupa PDF (punya data halaman) lalu diganti
+  // menjadi video, progress lama tidak relevan — mulai dari nol.
+  const wasPdfChapter = (existing?.total_pages ?? 0) > 0 || (existing?.last_page_read ?? 0) > 0;
+  const previousWatched = wasPdfChapter ? 0 : existing?.watch_percentage || 0;
+
+  const highestWatched = Math.min(Math.max(previousWatched, currentWatchPercentage), 100);
   const isCompleted = highestWatched >= VIDEO_COMPLETE_THRESHOLD;
 
   const { error } = await supabase.from("agent_progress").upsert(
@@ -160,6 +179,10 @@ export async function updateVideoProgress(
       module_id: moduleId,
       chapter_id: chapterId,
       watch_percentage: highestWatched,
+      // Bersihkan field khusus PDF supaya baris ini tidak menyimpan data campuran
+      // kalau chapter sebelumnya bertipe PDF lalu diganti menjadi video.
+      last_page_read: 0,
+      total_pages: null,
       is_completed: isCompleted,
       completed_at: isCompleted ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),

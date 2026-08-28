@@ -2,26 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { createBrowserClient } from '@supabase/ssr';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, Calculator, LogOut, User, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Calculator, Menu, X } from 'lucide-react';
+import { ProfileMenu } from '@/components/shared/profile-menu';
 
 export default function AgentNavbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
-  };
 
   const navLinks = [
     { name: 'Dashboard LMS', href: '/agent', icon: LayoutDashboard },
@@ -62,19 +50,9 @@ export default function AgentNavbar() {
           </div>
         </div>
 
-        {/* Profil, Logout & Hamburger (mobile) */}
+        {/* Profil & Hamburger (mobile) */}
         <div className="flex items-center gap-2 sm:gap-4">
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-muted/50">
-            <User size={14} className="text-muted-foreground" />
-            <span className="text-xs font-medium">Agen Aktif</span>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="hidden md:flex items-center gap-2 p-2 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-            title="Keluar"
-          >
-            <LogOut size={18} />
-          </button>
+          <ProfileMenu />
 
           {/* Hamburger — hanya tampil di bawah breakpoint md, tempat menu disembunyikan */}
           <button
@@ -117,17 +95,6 @@ export default function AgentNavbar() {
                   </Link>
                 );
               })}
-              <div className="flex items-center gap-2 px-4 py-2 sm:hidden">
-                <User size={14} className="text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground">Agen Aktif</span>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
-              >
-                <LogOut size={18} />
-                Keluar
-              </button>
             </div>
           </motion.div>
         )}

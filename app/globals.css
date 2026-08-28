@@ -135,6 +135,11 @@
     to { background-position: 100% 0; }
   }
 
+  @keyframes shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+
   .rainbow-banner-gradient-1 {
     mask-image: linear-gradient(to bottom, white, transparent), 
                 radial-gradient(circle at top center, white, transparent);

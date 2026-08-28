@@ -353,6 +353,16 @@ function PdfChapterViewer({
 
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
+    // Clamp halaman ke jumlah halaman dokumen yang sebenarnya.
+    // Penting saat admin mengganti file chapter dengan PDF yang lebih pendek:
+    // progress lama (mis. hal. 7) bisa melebihi dokumen baru (6 halaman)
+    // dan menyebabkan error "Invalid page request".
+    setPageNumber((p) => Math.min(Math.max(p, 1), numPages));
+  };
+
+  const onDocumentLoadError = () => {
+    // Dokumen gagal dimuat — kembalikan ke halaman 1 supaya tidak stuck
+    setPageNumber(1);
   };
 
   const persistProgress = useCallback(
@@ -422,6 +432,7 @@ function PdfChapterViewer({
             <Document
               file={chapter.url}
               onLoadSuccess={onDocumentLoadSuccess}
+              onLoadError={onDocumentLoadError}
               loading={<Loader2 className="w-5 h-5 animate-spin text-slate-400" />}
               error={
                 <div className="text-sm text-red-400 px-6 text-center">
@@ -429,12 +440,16 @@ function PdfChapterViewer({
                 </div>
               }
             >
+              {/* Hanya render Page setelah jumlah halaman diketahui dan
+                  pageNumber sudah valid — mencegah "Invalid page request". */}
+              {numPages !== null && pageNumber >= 1 && pageNumber <= numPages && (
               <Page
                 pageNumber={pageNumber}
                 width={pageWidth}
                 renderAnnotationLayer={false}
                 renderTextLayer={false}
               />
+              )}
             </Document>
           </motion.div>
         </AnimatePresence>
