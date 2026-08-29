@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import {
   User,
@@ -107,31 +108,46 @@ export function ProfileMenu() {
   return (
     <>
       <div className="relative" ref={containerRef}>
-        <button onClick={() => setIsOpen((v) => !v)} className="block">
+        <motion.button
+          onClick={() => setIsOpen((v) => !v)}
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          className="block rounded-full"
+        >
           <ProfileAvatar avatarUrl={profile?.avatar_url || null} name={profile?.full_name || "?"} />
-        </button>
+        </motion.button>
 
+        <AnimatePresence>
         {isOpen && (
-          <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-gray-200 shadow-lg z-50 overflow-hidden py-1.5">
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-gray-200 shadow-lg z-50 overflow-hidden py-1.5 origin-top-right"
+          >
             <div className="px-3.5 py-2.5 border-b border-gray-100">
               <p className="text-sm font-semibold text-gray-900 truncate">{profile?.full_name || "Pengguna"}</p>
               <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
             </div>
-            <button
+            <motion.button
+              whileHover={{ backgroundColor: "rgba(0,0,0,0.03)" }}
               onClick={() => { setIsProfileModalOpen(true); setIsOpen(false); }}
-              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-gray-700 transition-colors"
             >
               <User size={15} className="text-gray-400" /> Profil Saya
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ backgroundColor: "rgba(239,68,68,0.06)" }}
               onClick={handleLogout}
               disabled={isLoggingOut}
-              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-red-600 transition-colors disabled:opacity-50"
             >
               {isLoggingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />} Keluar
-            </button>
-          </div>
+            </motion.button>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
 
       {isProfileModalOpen && profile && (

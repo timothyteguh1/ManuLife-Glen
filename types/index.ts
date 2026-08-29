@@ -38,3 +38,73 @@ export interface AgentProgress {
 export interface ModuleWithProgress extends TrainingModule {
   chapterProgress: Record<number, AgentProgress | undefined>; // key: chapter_id
 }
+
+// ============================================================
+// Tipe untuk fitur Kalkulator Premi
+// ============================================================
+
+export type Plan = "A" | "B" | "C";
+export type Gender = "P" | "W";
+export type MasaSetor = "5" | "10" | "15" | "20" | "RP";
+
+export interface PremiCalculatorInput {
+  clientName: string;
+  clientAge: number; // 1-70
+  clientGender: Gender;
+  uangPertanggungan: number; // minimal 100.000.000
+  masaSetor: MasaSetor;
+}
+
+// Satu baris hasil: satu kombinasi plan + masa pertanggungan
+export interface PremiResultRow {
+  plan: Plan;
+  masaPertanggungan: number;
+  coiValue: number | null; // null kalau rate tidak ditemukan di tabel
+  premiBruto: number | null;
+  premiNetto: number | null | "N/A"; // "N/A" kalau premiBruto < 5 juta
+}
+
+export interface PremiCalculatorResult {
+  input: PremiCalculatorInput;
+  plans: {
+    plan: Plan;
+    rows: PremiResultRow[];
+  }[];
+}
+
+// ============================================================
+// Tipe untuk multi-produk kalkulator
+// ============================================================
+
+export type FormulaType = "coi_up_ratio";
+
+export interface InsuranceProduct {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  formula_type: FormulaType;
+  created_at: string;
+}
+
+export interface CoiRateRow {
+  id: number;
+  product_id: string;
+  plan: string;
+  gender: string;
+  usia: number;
+  masa_setor: string;
+  masa_pertanggungan: number;
+  coi_value: number;
+}
+
+export interface DiscountBandRow {
+  id: number;
+  product_id: string;
+  plan: string;
+  discount_percentage: number | null;
+  min_premi_bruto: number;
+  max_premi_bruto: number | null;
+  fixed_netto: number | null;
+}
