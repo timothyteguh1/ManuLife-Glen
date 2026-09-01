@@ -176,6 +176,7 @@ export default function LmsReaderPage() {
                 : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
             }`}
             title={isFullscreen ? "Keluar layar penuh" : "Layar penuh"}
+            aria-label={isFullscreen ? "Keluar layar penuh" : "Layar penuh"}
           >
             {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
@@ -184,9 +185,10 @@ export default function LmsReaderPage() {
             className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center transition-colors ${
               isFullscreen
                 ? "bg-white/10 text-white hover:bg-white/20 backdrop-blur-sm"
-                : "bg-slate-900 text-white hover:bg-slate-800"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
             }`}
             title="Daftar bab"
+            aria-label="Buka daftar bab"
           >
             <List size={18} />
           </button>
@@ -260,6 +262,7 @@ function ChapterSheet({
               <h3 className="font-bold text-sm">Daftar Bab Materi</h3>
               <button
                 onClick={onClose}
+                aria-label="Tutup daftar bab"
                 className={`p-1.5 rounded-full ${dark ? "hover:bg-white/10" : "hover:bg-slate-100"}`}
               >
                 <X size={16} />
@@ -276,7 +279,7 @@ function ChapterSheet({
                   <button
                     key={chap.chapter_id}
                     onClick={() => onSelect(idx)}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                    className={`w-full text-left p-3.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${
                       isActive
                         ? dark
                           ? "bg-white/10 border-white/20"
@@ -422,7 +425,7 @@ function PdfChapterViewer({
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.25, ease: "easeInOut" }}
+            transition={{ duration: 0.25, ease: [0.77, 0, 0.175, 1] }}
             drag="x"
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.6}
@@ -458,6 +461,7 @@ function PdfChapterViewer({
         <button
           onClick={goPrev}
           disabled={pageNumber <= 1}
+          aria-label="Halaman sebelumnya"
           className={`hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full items-center justify-center disabled:opacity-0 transition-opacity ${
             isFullscreen ? "bg-white/10 text-white hover:bg-white/20" : "bg-white shadow-md text-slate-600 hover:bg-slate-50"
           }`}
@@ -467,6 +471,7 @@ function PdfChapterViewer({
         <button
           onClick={goNext}
           disabled={!numPages || pageNumber >= numPages}
+          aria-label="Halaman berikutnya"
           className={`hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full items-center justify-center disabled:opacity-0 transition-opacity ${
             isFullscreen ? "bg-white/10 text-white hover:bg-white/20" : "bg-white shadow-md text-slate-600 hover:bg-slate-50"
           }`}
@@ -480,7 +485,7 @@ function PdfChapterViewer({
           isFullscreen ? "text-white/70" : "text-slate-500"
         }`}
       >
-        <span>
+        <span className="tabular-nums">
           Halaman {pageNumber} {numPages ? `dari ${numPages}` : ""}
         </span>
         <span className={isFullscreen ? "text-white/30" : "text-slate-300"}>·</span>

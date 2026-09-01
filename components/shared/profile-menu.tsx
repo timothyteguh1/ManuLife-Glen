@@ -53,14 +53,14 @@ export function ProfileAvatar({
         src={avatarUrl}
         alt={name}
         style={{ width: size, height: size }}
-        className="rounded-full object-cover border border-purple-200 shrink-0"
+        className="rounded-full object-cover border border-primary/20 shrink-0"
       />
     );
   }
   return (
     <div
       style={{ width: size, height: size }}
-      className="rounded-full bg-purple-100 flex items-center justify-center font-bold text-[#6771e4] border border-purple-200 shrink-0"
+      className="rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary border border-primary/20 shrink-0"
     >
       {name.charAt(0).toUpperCase() || "?"}
     </div>
@@ -111,7 +111,7 @@ export function ProfileMenu() {
         <motion.button
           onClick={() => setIsOpen((v) => !v)}
           whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.94 }}
+          whileTap={{ scale: 0.96 }}
           className="block rounded-full"
         >
           <ProfileAvatar avatarUrl={profile?.avatar_url || null} name={profile?.full_name || "?"} />
@@ -123,7 +123,7 @@ export function ProfileMenu() {
             initial={{ opacity: 0, y: -8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
-            transition={{ duration: 0.15, ease: "easeOut" }}
+            transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
             className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-gray-200 shadow-lg z-50 overflow-hidden py-1.5 origin-top-right"
           >
             <div className="px-3.5 py-2.5 border-b border-gray-100">
@@ -258,7 +258,7 @@ function ProfileModal({
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden my-auto max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
           <h3 className="text-base font-bold text-gray-900">Profil Saya</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
+          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
             <X size={18} />
           </button>
         </div>
@@ -271,8 +271,9 @@ function ProfileModal({
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploadingAvatar}
-              className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-gray-900 text-white flex items-center justify-center hover:bg-gray-800 transition-colors disabled:opacity-50"
+              className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 transition-colors disabled:opacity-50"
               title="Ganti foto"
+              aria-label="Ganti foto profil"
             >
               {isUploadingAvatar ? <Loader2 size={13} className="animate-spin" /> : <Camera size={13} />}
             </button>
@@ -317,7 +318,7 @@ function ProfileModal({
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#6771e4] outline-none"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                 />
               </div>
               <div>
@@ -327,7 +328,7 @@ function ProfileModal({
                   value={agencyTeam}
                   onChange={(e) => setAgencyTeam(e.target.value)}
                   placeholder="Cth: Tim Surabaya Timur"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#6771e4] outline-none"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                 />
               </div>
               <div>
@@ -347,7 +348,7 @@ function ProfileModal({
               <button
                 type="submit"
                 disabled={isSavingInfo}
-                className="w-full bg-gray-900 text-white text-sm font-medium rounded-lg py-2.5 hover:bg-gray-800 flex justify-center items-center disabled:opacity-50"
+                className="w-full bg-primary text-primary-foreground text-sm font-medium rounded-lg py-2.5 hover:bg-primary/90 flex justify-center items-center disabled:opacity-50"
               >
                 {isSavingInfo ? <Loader2 className="w-4 h-4 animate-spin" /> : "Simpan Perubahan"}
               </button>
@@ -366,7 +367,7 @@ function ProfileModal({
               <button
                 type="submit"
                 disabled={isSavingPassword || newPassword.length < 8}
-                className="w-full bg-gray-900 text-white text-sm font-medium rounded-lg py-2.5 hover:bg-gray-800 flex justify-center items-center disabled:opacity-50"
+                className="w-full bg-primary text-primary-foreground text-sm font-medium rounded-lg py-2.5 hover:bg-primary/90 flex justify-center items-center disabled:opacity-50"
               >
                 {isSavingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : "Ubah Password"}
               </button>

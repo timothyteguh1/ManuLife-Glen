@@ -35,11 +35,12 @@ export function PasswordInput({ value, onChange }: PasswordInputProps) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Masukkan kata sandi..."
-          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-[#6771e4] focus:border-transparent transition-all outline-none pr-10"
+          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent transition-colors outline-none pr-10"
         />
         <button
           type="button"
           onClick={() => setIsVisible(!isVisible)}
+          aria-label={isVisible ? "Sembunyikan password" : "Tampilkan password"}
           className="absolute inset-y-0 right-0 outline-none flex items-center justify-center w-12 text-gray-400 hover:text-gray-600 transition-colors"
         >
           {isVisible ? <EyeOff size={18} /> : <Eye size={18} />}

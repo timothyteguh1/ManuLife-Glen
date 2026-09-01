@@ -173,7 +173,7 @@ export function LmsTab() {
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-5 sm:space-y-6"
+        className="bg-white rounded-2xl p-4 sm:p-6 shadow-border space-y-5 sm:space-y-6"
       >
         {isEditing && (
           <div className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 text-sm text-amber-800">
@@ -205,7 +205,7 @@ export function LmsTab() {
             <button
               type="button"
               onClick={addChapterField}
-              className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900/5 text-slate-700 hover:bg-slate-900/10 transition-all shrink-0"
+              className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900/5 text-slate-700 hover:bg-slate-900/10 transition-colors shrink-0"
             >
               <Plus size={14} /> <span className="hidden xs:inline">Tambah</span> Chapter
             </button>
@@ -232,6 +232,7 @@ export function LmsTab() {
                     <button
                       type="button"
                       onClick={() => removeChapterField(index)}
+                      aria-label="Hapus chapter"
                       className="p-1.5 sm:p-2 text-slate-400 hover:text-red-500 transition-colors shrink-0"
                     >
                       <Trash2 size={17} />
@@ -290,10 +291,10 @@ export function LmsTab() {
 
         <motion.button
           whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
-          whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
+          whileTap={{ scale: isSubmitting ? 1 : 0.96 }}
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-slate-900 text-white font-bold py-3 sm:py-3.5 rounded-xl shadow-md hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-70 text-sm sm:text-base"
+          className="w-full bg-primary text-primary-foreground font-bold py-3 sm:py-3.5 rounded-xl shadow-md hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-70 text-sm sm:text-base"
         >
           {isSubmitting ? (
             <Loader2 className="animate-spin" size={20} />
@@ -306,7 +307,7 @@ export function LmsTab() {
       </form>
 
       {/* Daftar modul yang sudah ada */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3">
+      <div className="bg-white rounded-2xl shadow-border p-4 sm:p-6 space-y-3">
         <h3 className="font-bold text-sm sm:text-base text-slate-800">Modul Terpublikasi</h3>
         {isListLoading ? (
           <div className="space-y-2">
@@ -332,7 +333,7 @@ export function LmsTab() {
                 layout
                 variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
                 exit={{ opacity: 0, x: -16, transition: { duration: 0.2 } }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
+                transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
                 className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
                   editingModuleId === mod.id
                     ? "border-amber-300 bg-amber-50/50"
@@ -350,19 +351,21 @@ export function LmsTab() {
                 <div className="flex items-center gap-1 shrink-0">
                   <motion.button
                     whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
+                    whileTap={{ scale: 0.96 }}
                     onClick={() => startEdit(mod)}
                     className="p-2 text-slate-400 hover:text-slate-700 transition-colors"
                     title="Edit modul"
+                    aria-label="Edit modul"
                   >
                     <Pencil size={17} />
                   </motion.button>
                   <motion.button
                     whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
+                    whileTap={{ scale: 0.96 }}
                     onClick={() => handleDelete(mod)}
                     className="p-2 text-slate-400 hover:text-red-500 transition-colors"
                     title="Hapus modul"
+                    aria-label="Hapus modul"
                   >
                     <Trash2 size={17} />
                   </motion.button>

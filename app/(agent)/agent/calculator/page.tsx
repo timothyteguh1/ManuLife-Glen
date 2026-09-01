@@ -21,12 +21,13 @@ import {
   type CalculationSession,
 } from "@/controllers/calculatorController";
 import { fetchProducts } from "@/controllers/calculatorAdminController";
+import { DynamicForm, validateDynamicForm } from "@/components/calculator/dynamic-form";
 import type {
-  Gender,
-  MasaSetor,
   PremiCalculatorResult,
   Plan,
   InsuranceProduct,
+  DynamicFormValues,
+  Gender,
 } from "@/types";
 
 const formatRupiah = (value: number) =>
@@ -40,11 +41,9 @@ export default function CalculatorPage() {
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
 
-  const [clientName, setClientName] = useState("");
-  const [clientAge, setClientAge] = useState("");
-  const [clientGender, setClientGender] = useState<Gender>("P");
-  const [uangPertanggungan, setUangPertanggungan] = useState("");
-  const [masaSetor, setMasaSetor] = useState<MasaSetor>("10");
+  // Nilai form generik — field-nya mengikuti input_schema produk terpilih,
+  // di-reset setiap kali produk diganti.
+  const [formValues, setFormValues] = useState<DynamicFormValues>({});
 
   const [isCalculating, setIsCalculating] = useState(false);
   const [result, setResult] = useState<PremiCalculatorResult | null>(null);
@@ -57,6 +56,8 @@ export default function CalculatorPage() {
   const [sessions, setSessions] = useState<CalculationSession[]>([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
   const [openSession, setOpenSession] = useState<CalculationSession | null>(null);
+
+  const selectedProduct = products.find((p) => p.id === selectedProductId) || null;
 
   const loadHistory = useCallback(async () => {
     setIsHistoryLoading(true);
@@ -80,6 +81,12 @@ export default function CalculatorPage() {
     })();
   }, []);
 
+  // Reset nilai form setiap kali produk diganti — field-nya bisa beda total
+  useEffect(() => {
+    setFormValues({});
+    setResult(null);
+  }, [selectedProductId]);
+
   // Pesan otomatis hilang setelah beberapa detik
   useEffect(() => {
     if (!errorMsg) return;
@@ -93,30 +100,25 @@ export default function CalculatorPage() {
     return () => clearTimeout(t);
   }, [saveMsg]);
 
+  const handleFormChange = (key: string, value: string) => {
+    setFormValues((prev) => ({ ...prev, [key]: value }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
 
-    const age = parseInt(clientAge, 10);
-    const up = parseInt(uangPertanggungan, 10);
+    if (!selectedProductId || !selectedProduct) return setErrorMsg("Pilih produk terlebih dahulu.");
 
-    if (!selectedProductId) return setErrorMsg("Pilih produk terlebih dahulu.");
-    if (!clientName.trim()) return setErrorMsg("Nama nasabah wajib diisi.");
-    if (isNaN(age) || age < 1 || age > 70) return setErrorMsg("Usia harus di antara 1-70 tahun.");
-    if (isNaN(up) || up < 100_000_000) return setErrorMsg("Uang Pertanggungan minimal Rp 100.000.000.");
+    const validationError = validateDynamicForm(selectedProduct.input_schema, formValues);
+    if (validationError) return setErrorMsg(validationError);
 
     setIsCalculating(true);
     setResult(null);
     setAllSaved(false);
 
     try {
-      const res = await calculatePremi(selectedProductId, {
-        clientName: clientName.trim(),
-        clientAge: age,
-        clientGender,
-        uangPertanggungan: up,
-        masaSetor,
-      });
+      const res = await calculatePremi(selectedProductId, formValues);
       setResult(res);
     } catch (err: any) {
       setErrorMsg(err.message || "Gagal menghitung premi.");
@@ -130,18 +132,23 @@ export default function CalculatorPage() {
     setIsSavingAll(true);
     setSaveMsg("");
 
+    // Field standar (nama, usia, gender, masa setor, UP) dipetakan ke kolom
+    // calculation_history kalau ada di form; produk dengan field berbeda
+    // tetap tersimpan dengan kolom yang relevan saja terisi.
     const inputs = result.plans.flatMap(({ plan, rows }) =>
       rows
         .filter((row) => row.premiBruto !== null && row.premiNetto !== null)
         .map((row) => ({
           productId: selectedProductId,
-          clientName: result.input.clientName,
-          clientAge: result.input.clientAge,
-          clientGender: result.input.clientGender,
+          clientName: String(result.input.clientName ?? "-"),
+          clientAge: Number(result.input.clientAge) || 0,
+          clientGender: result.input.clientGender
+            ? (String(result.input.clientGender) as Gender)
+            : undefined,
           planChosen: plan,
-          masaSetor: result.input.masaSetor,
+          masaSetor: result.input.masaSetor !== undefined ? String(result.input.masaSetor) : "",
           masaPertanggungan: row.masaPertanggungan,
-          targetUp: result.input.uangPertanggungan,
+          targetUp: Number(result.input.uangPertanggungan) || 0,
           premiBruto: row.premiBruto as number,
           premiNetto: row.premiNetto === "N/A" ? 0 : (row.premiNetto as number),
         }))
@@ -182,14 +189,16 @@ export default function CalculatorPage() {
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="bg-white dark:bg-zinc-900 rounded-2xl p-6 md:p-8 shadow-sm border border-border"
+        className="bg-white dark:bg-zinc-900 rounded-2xl p-6 md:p-8 shadow-border"
       >
         <div className="flex items-center gap-3 mb-1">
           <Calculator className="text-primary" size={26} />
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Kalkulator Premi MDLA</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+            Kalkulator Premi{selectedProduct ? ` ${selectedProduct.name}` : ""}
+          </h1>
         </div>
         <p className="text-sm text-muted-foreground">
-          Masukkan data nasabah untuk membandingkan Premi Bruto & Premi Netto Plan A, B, dan C sekaligus.
+          {selectedProduct?.description || "Pilih produk dan masukkan data nasabah untuk menghitung premi."}
         </p>
       </motion.div>
 
@@ -198,7 +207,7 @@ export default function CalculatorPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, delay: 0.05 }}
         onSubmit={handleSubmit}
-        className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 border border-border shadow-sm space-y-4"
+        className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-border space-y-4"
       >
         {products.length > 1 && (
           <div className="space-y-1.5">
@@ -215,83 +224,13 @@ export default function CalculatorPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold">Nama Nasabah</label>
-            <input
-              type="text"
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              placeholder="Cth: Mr Andalan"
-              className="w-full bg-slate-50 dark:bg-zinc-800 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold">Usia (1-70 tahun)</label>
-            <input
-              type="number"
-              min={1}
-              max={70}
-              value={clientAge}
-              onChange={(e) => setClientAge(e.target.value)}
-              placeholder="Cth: 30"
-              className="w-full bg-slate-50 dark:bg-zinc-800 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold">Jenis Kelamin</label>
-            <div className="flex gap-2">
-              {(["P", "W"] as Gender[]).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setClientGender(g)}
-                  className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                    clientGender === g
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-slate-50 dark:bg-zinc-800 border-border text-muted-foreground hover:border-primary/50"
-                  }`}
-                >
-                  {g === "P" ? "Pria" : "Wanita"}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold">Masa Setor Premi</label>
-            <div className="flex gap-2 flex-wrap">
-              {(["5", "10", "15", "20", "RP"] as MasaSetor[]).map((ms) => (
-                <button
-                  key={ms}
-                  type="button"
-                  onClick={() => setMasaSetor(ms)}
-                  className={`px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                    masaSetor === ms
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-slate-50 dark:bg-zinc-800 border-border text-muted-foreground hover:border-primary/50"
-                  }`}
-                >
-                  {ms === "RP" ? "RP" : `${ms} Thn`}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1.5 sm:col-span-2">
-            <label className="text-sm font-semibold">Uang Pertanggungan (min. Rp 100.000.000)</label>
-            <input
-              type="number"
-              min={100000000}
-              value={uangPertanggungan}
-              onChange={(e) => setUangPertanggungan(e.target.value)}
-              placeholder="Cth: 5000000000"
-              className="w-full bg-slate-50 dark:bg-zinc-800 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-        </div>
+        {selectedProduct && (
+          <DynamicForm
+            schema={selectedProduct.input_schema}
+            values={formValues}
+            onChange={handleFormChange}
+          />
+        )}
 
         <AnimatePresence>
           {errorMsg && (
@@ -308,7 +247,7 @@ export default function CalculatorPage() {
 
         <motion.button
           whileHover={{ scale: isCalculating ? 1 : 1.01 }}
-          whileTap={{ scale: isCalculating ? 1 : 0.98 }}
+          whileTap={{ scale: isCalculating ? 1 : 0.96 }}
           type="submit"
           disabled={isCalculating}
           className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-70"
@@ -324,29 +263,41 @@ export default function CalculatorPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="bg-white dark:bg-zinc-900 rounded-2xl border border-border shadow-sm overflow-hidden"
+            className="bg-white dark:bg-zinc-900 rounded-2xl shadow-border overflow-hidden"
           >
             <div className="px-5 py-4 bg-slate-50 dark:bg-zinc-800 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-sm sm:text-base">Perbandingan Plan A, B, C</h3>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-semibold">
-                    {result.input.clientName}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{result.input.clientAge} tahun</span>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="text-xs text-muted-foreground">
-                    {result.input.clientGender === "P" ? "Pria" : "Wanita"}
-                  </span>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="text-xs text-muted-foreground">
-                    Setor {result.input.masaSetor === "RP" ? "RP" : `${result.input.masaSetor} thn`}
-                  </span>
+                  {result.input.clientName !== undefined && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold">
+                      {String(result.input.clientName)}
+                    </span>
+                  )}
+                  {result.input.clientAge !== undefined && (
+                    <span className="text-xs text-muted-foreground">{result.input.clientAge} tahun</span>
+                  )}
+                  {result.input.clientGender !== undefined && (
+                    <>
+                      <span className="text-muted-foreground/40">·</span>
+                      <span className="text-xs text-muted-foreground">
+                        {result.input.clientGender === "P" ? "Pria" : "Wanita"}
+                      </span>
+                    </>
+                  )}
+                  {result.input.masaSetor !== undefined && (
+                    <>
+                      <span className="text-muted-foreground/40">·</span>
+                      <span className="text-xs text-muted-foreground">
+                        Setor {result.input.masaSetor === "RP" ? "RP" : `${result.input.masaSetor} thn`}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
               <motion.button
                 whileHover={{ scale: allSaved ? 1 : 1.02 }}
-                whileTap={{ scale: allSaved ? 1 : 0.97 }}
+                whileTap={{ scale: allSaved ? 1 : 0.96 }}
                 onClick={handleSaveAll}
                 disabled={isSavingAll || allSaved}
                 className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors shrink-0 ${
@@ -380,7 +331,7 @@ export default function CalculatorPage() {
             </AnimatePresence>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[760px] border-separate border-spacing-0">
+              <table className="w-full text-sm min-w-[760px] border-separate border-spacing-0 tabular-nums">
                 <thead>
                   <tr className="text-left text-xs">
                     <th className="px-5 py-3 font-semibold sticky left-0 bg-slate-100 dark:bg-zinc-800 border-b border-border z-10">MP</th>
@@ -441,7 +392,7 @@ export default function CalculatorPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-white dark:bg-zinc-900 rounded-2xl border border-border shadow-sm overflow-hidden"
+        className="bg-white dark:bg-zinc-900 rounded-2xl shadow-border overflow-hidden"
       >
         <div className="px-5 py-4 bg-slate-50 dark:bg-zinc-800 border-b border-border flex items-center gap-2">
           <History size={18} className="text-muted-foreground" />
@@ -463,7 +414,7 @@ export default function CalculatorPage() {
                 key={session.sessionId}
                 onClick={() => setOpenSession(session)}
                 whileHover={{ backgroundColor: "rgba(0,0,0,0.02)" }}
-                whileTap={{ scale: 0.995 }}
+                whileTap={{ scale: 0.96 }}
                 className="w-full flex items-center gap-4 px-5 py-4 text-left transition-colors group"
               >
                 <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-white font-bold text-base shrink-0 shadow-sm">
@@ -553,13 +504,14 @@ function SessionDetailModal({
               </div>
               <button
                 onClick={onClose}
+                aria-label="Tutup"
                 className="p-2 rounded-lg text-muted-foreground hover:bg-white dark:hover:bg-zinc-700 transition-colors shrink-0"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="overflow-y-auto">
+            <div className="overflow-y-auto tabular-nums">
               {(["A", "B", "C"] as const).map((plan) => {
                 const planRows = session.rows.filter((r) => r.plan_chosen === plan);
                 if (planRows.length === 0) return null;

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { InsuranceProduct, CoiRateRow, DiscountBandRow } from "@/types";
+import type { InsuranceProduct, CoiRateRow, DiscountBandRow, InputFieldSchema } from "@/types";
 
 // ============================================================
 // PRODUK
@@ -18,13 +18,20 @@ export async function fetchProducts(): Promise<InsuranceProduct[]> {
   return (data || []) as InsuranceProduct[];
 }
 
-export async function createProduct(code: string, name: string, description: string, formulaType: string = "coi_up_ratio") {
+export async function createProduct(
+  code: string,
+  name: string,
+  description: string,
+  formulaType: string = "coi_up_ratio",
+  inputSchema: InputFieldSchema[] = []
+) {
   try {
     const { error } = await supabase.from("insurance_products").insert({
       code: code.trim().toUpperCase(),
       name: name.trim(),
       description: description.trim() || null,
       formula_type: formulaType,
+      input_schema: inputSchema,
     });
     if (error) throw new Error(error.message);
     return { success: true, message: "Produk berhasil ditambahkan." };
@@ -35,7 +42,7 @@ export async function createProduct(code: string, name: string, description: str
 
 export async function updateProduct(
   id: string,
-  data: { name?: string; description?: string; is_active?: boolean }
+  data: { name?: string; description?: string; is_active?: boolean; input_schema?: InputFieldSchema[] }
 ) {
   try {
     const { error } = await supabase.from("insurance_products").update(data).eq("id", id);

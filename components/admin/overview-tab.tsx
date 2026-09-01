@@ -24,7 +24,7 @@ export function OverviewTab() {
   }, []);
 
   if (isLoading) {
-    return <div className="flex justify-center items-center h-64"><Loader2 className="w-8 h-8 animate-spin text-[#6771e4]" /></div>;
+    return <div className="flex justify-center items-center h-64"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
 
   return (
@@ -34,30 +34,30 @@ export function OverviewTab() {
         <div className="p-6 border border-gray-200 rounded-xl bg-white shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-sm font-medium text-gray-500">Total Pertemuan</h3>
-            <CalendarCheck className="w-4 h-4 text-[#6771e4]" />
+            <CalendarCheck className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{metrics.totalPertemuan}</div>
+          <div className="text-2xl font-bold text-gray-900 tabular-nums">{metrics.totalPertemuan}</div>
         </div>
         <div className="p-6 border border-gray-200 rounded-xl bg-white shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-sm font-medium text-gray-500">Total Agen</h3>
             <Users className="w-4 h-4 text-blue-500" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{metrics.totalAgen}</div>
+          <div className="text-2xl font-bold text-gray-900 tabular-nums">{metrics.totalAgen}</div>
         </div>
         <div className="p-6 border border-gray-200 rounded-xl bg-white shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-sm font-medium text-gray-500">Pertemuan Bulan Ini</h3>
             <TrendingUp className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{metrics.pertemuanBulanIni}</div>
+          <div className="text-2xl font-bold text-gray-900 tabular-nums">{metrics.pertemuanBulanIni}</div>
         </div>
         <div className="p-6 border border-gray-200 rounded-xl bg-white shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-sm font-medium text-gray-500">Agen Aktif Bulan Ini</h3>
             <Trophy className="w-4 h-4 text-orange-500" />
           </div>
-          <div className="text-2xl font-bold text-gray-900">{metrics.agenAktif}</div>
+          <div className="text-2xl font-bold text-gray-900 tabular-nums">{metrics.agenAktif}</div>
         </div>
       </div>
 
@@ -71,7 +71,7 @@ export function OverviewTab() {
                 <div className="absolute -top-8 bg-gray-900 text-white text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity">
                   {item.persentase}%
                 </div>
-                <div className="w-full bg-gray-800 rounded-t-md hover:bg-[#6771e4] transition-colors" style={{ height: `${item.persentase}%` }}></div>
+                <div className="w-full bg-gray-800 rounded-t-md hover:bg-primary transition-colors" style={{ height: `${item.persentase}%` }}></div>
               </div>
             ))}
           </div>

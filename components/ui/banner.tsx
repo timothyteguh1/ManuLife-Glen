@@ -46,13 +46,13 @@ export function Banner({
       {...props}
       style={{ minHeight: height }}
       className={cn(
-        'relative top-0 z-40 flex flex-row items-center justify-center bg-purple-100 px-4 py-2 text-center text-sm font-medium w-full',
+        'relative top-0 z-40 flex flex-row items-center justify-center bg-primary/10 px-4 py-2 text-center text-sm font-medium w-full',
         variant === 'rainbow' && 'bg-white',
         props.className,
       )}
     >
       {variant === 'rainbow' ? <RainbowLayer /> : null}
-      <span className="font-bold text-gray-800 z-10">{message || props.children}</span>
+      <span className="font-bold text-foreground z-10">{message || props.children}</span>
       
       {id ? (
         <button 

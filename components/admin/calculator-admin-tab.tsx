@@ -38,7 +38,7 @@ import {
   bulkImportCoiRates,
 } from "@/controllers/calculatorAdminController";
 import { parseExcelFile, type SheetParseResult, type ParsedCoiRow } from "@/lib/excel-parser";
-import type { InsuranceProduct, CoiRateRow, DiscountBandRow } from "@/types";
+import type { InsuranceProduct, CoiRateRow, DiscountBandRow, InputFieldSchema } from "@/types";
 
 type SubTab = "products" | "rates" | "bands";
 
@@ -77,7 +77,7 @@ export function CalculatorAdminTab() {
           <button
             key={key}
             onClick={() => setSubTab(key)}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg transition-colors ${
               subTab === key ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
             }`}
           >
@@ -121,6 +121,8 @@ export function CalculatorAdminTab() {
 // ============================================================
 // SUB-TAB: PRODUK
 // ============================================================
+import { SchemaEditor, validateSchema, FORMULA_SCHEMA_TEMPLATES } from "@/components/calculator/schema-editor";
+
 function ProductsPanel({
   products,
   isLoading,
@@ -134,6 +136,11 @@ function ProductsPanel({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [formulaType, setFormulaType] = useState("coi_up_ratio");
+  // Schema awal langsung terisi template rumus default, supaya admin tidak
+  // perlu menyusun field standar dari nol.
+  const [inputSchema, setInputSchema] = useState<InputFieldSchema[]>(
+    FORMULA_SCHEMA_TEMPLATES["coi_up_ratio"] || []
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
   const [editing, setEditing] = useState<InsuranceProduct | null>(null);
@@ -144,12 +151,20 @@ function ProductsPanel({
     return () => clearTimeout(t);
   }, [statusMsg]);
 
+  // Saat rumus diganti (mode tambah produk baru), isi ulang schema dengan
+  // template field yang dibutuhkan rumus tersebut.
+  const handleFormulaChange = (newFormula: string) => {
+    setFormulaType(newFormula);
+    setInputSchema(FORMULA_SCHEMA_TEMPLATES[newFormula] || []);
+  };
+
   const resetForm = () => {
     setEditing(null);
     setCode("");
     setName("");
     setDescription("");
     setFormulaType("coi_up_ratio");
+    setInputSchema(FORMULA_SCHEMA_TEMPLATES["coi_up_ratio"] || []);
   };
 
   const startEdit = (p: InsuranceProduct) => {
@@ -158,6 +173,7 @@ function ProductsPanel({
     setName(p.name);
     setDescription(p.description || "");
     setFormulaType(p.formula_type);
+    setInputSchema(p.input_schema || []);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -166,11 +182,16 @@ function ProductsPanel({
       setStatusMsg({ type: "error", text: "Kode dan nama produk wajib diisi." });
       return;
     }
+    const schemaError = validateSchema(inputSchema, formulaType);
+    if (schemaError) {
+      setStatusMsg({ type: "error", text: schemaError });
+      return;
+    }
     setIsSubmitting(true);
 
     const result = editing
-      ? await updateProduct(editing.id, { name: name.trim(), description: description.trim() || undefined })
-      : await createProduct(code, name, description, formulaType);
+      ? await updateProduct(editing.id, { name: name.trim(), description: description.trim() || undefined, input_schema: inputSchema })
+      : await createProduct(code, name, description, formulaType, inputSchema);
 
     if (result.success) {
       setStatusMsg({ type: "success", text: result.message! });
@@ -199,7 +220,7 @@ function ProductsPanel({
 
   return (
     <div className="space-y-5">
-      <form onSubmit={handleSubmit} className="max-w-2xl bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+      <form onSubmit={handleSubmit} className="max-w-2xl bg-white rounded-2xl p-4 sm:p-6 shadow-border space-y-4">
         {editing && (
           <div className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 text-sm text-amber-800">
             <span className="font-medium">Mode edit: {editing.name}</span>
@@ -247,16 +268,21 @@ function ProductsPanel({
             <label className="text-sm font-semibold text-slate-700">Rumus Perhitungan</label>
             <select
               value={formulaType}
-              onChange={(e) => setFormulaType(e.target.value)}
+              onChange={(e) => handleFormulaChange(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
             >
               <option value="coi_up_ratio">COI x UP / 1000 (rumus MDLA)</option>
             </select>
             <p className="text-xs text-slate-400">
+              Memilih rumus akan otomatis mengisi field input yang dibutuhkan rumus tersebut di bawah.
               Rumus baru perlu diimplementasikan oleh pengembang terlebih dahulu sebelum bisa dipilih di sini.
             </p>
           </div>
         )}
+
+        <div className="pt-2 border-t border-slate-100">
+          <SchemaEditor schema={inputSchema} onChange={setInputSchema} />
+        </div>
 
         <AnimatePresence>
           {statusMsg.text && (
@@ -275,16 +301,16 @@ function ProductsPanel({
 
         <motion.button
           whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
-          whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
+          whileTap={{ scale: isSubmitting ? 1 : 0.96 }}
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-slate-900 text-white font-bold py-3 rounded-xl shadow-md hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+          className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-xl shadow-md hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
         >
           {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : editing ? "Simpan Perubahan" : "Tambah Produk"}
         </motion.button>
       </form>
 
-      <div className="max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3">
+      <div className="max-w-2xl bg-white rounded-2xl shadow-border p-4 sm:p-6 space-y-3">
         <h3 className="font-bold text-sm sm:text-base text-slate-800">Daftar Produk</h3>
         {isLoading ? (
           <div className="text-sm text-slate-400 flex items-center gap-2 py-4"><Loader2 className="w-4 h-4 animate-spin" /> Memuat...</div>
@@ -309,8 +335,8 @@ function ProductsPanel({
                   <button onClick={() => toggleActive(p)} className="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:bg-slate-200 transition-colors">
                     {p.is_active ? "Nonaktifkan" : "Aktifkan"}
                   </button>
-                  <button onClick={() => startEdit(p)} className="p-2 text-slate-400 hover:text-slate-700 transition-colors"><Pencil size={16} /></button>
-                  <button onClick={() => handleDelete(p)} className="p-2 text-slate-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+                  <button onClick={() => startEdit(p)} aria-label="Edit produk" className="p-2 text-slate-400 hover:text-slate-700 transition-colors"><Pencil size={16} /></button>
+                  <button onClick={() => handleDelete(p)} aria-label="Hapus produk" className="p-2 text-slate-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
                 </div>
               </div>
             ))}
@@ -375,7 +401,7 @@ function RatesPanel({ productId }: { productId: string }) {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl shadow-border overflow-hidden">
       <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
         <div className="flex items-center gap-2 flex-wrap">
           <Search size={16} className="text-slate-400" />
@@ -407,7 +433,7 @@ function RatesPanel({ productId }: { productId: string }) {
           </button>
           <button
             onClick={() => setIsAdding(true)}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             <Plus size={14} /> Tambah Rate
           </button>
@@ -415,7 +441,7 @@ function RatesPanel({ productId }: { productId: string }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-[600px]">
+        <table className="w-full text-sm min-w-[600px] tabular-nums">
           <thead>
             <tr className="text-left text-xs text-slate-500 border-b border-slate-100 bg-slate-50">
               <th className="px-4 py-2.5 font-semibold">Plan</th>
@@ -442,8 +468,8 @@ function RatesPanel({ productId }: { productId: string }) {
                   <td className="px-4 py-2.5">{row.masa_pertanggungan}</td>
                   <td className="px-4 py-2.5 font-medium">{row.coi_value}</td>
                   <td className="px-4 py-2.5 text-right">
-                    <button onClick={() => setEditingRow(row)} className="p-1.5 text-slate-400 hover:text-slate-700 transition-colors inline-block"><Pencil size={14} /></button>
-                    <button onClick={() => handleDelete(row)} className="p-1.5 text-slate-400 hover:text-red-500 transition-colors inline-block"><Trash2 size={14} /></button>
+                    <button onClick={() => setEditingRow(row)} aria-label="Edit baris" className="p-1.5 text-slate-400 hover:text-slate-700 transition-colors inline-block"><Pencil size={14} /></button>
+                    <button onClick={() => handleDelete(row)} aria-label="Hapus baris" className="p-1.5 text-slate-400 hover:text-red-500 transition-colors inline-block"><Trash2 size={14} /></button>
                   </td>
                 </tr>
               ))
@@ -547,7 +573,7 @@ function CoiRateFormModal({
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h3 className="text-base font-bold text-slate-900">{initial ? "Edit Rate COI" : "Tambah Rate COI"}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -585,7 +611,7 @@ function CoiRateFormModal({
 
           {errorMsg && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium">{errorMsg}</div>}
 
-          <button type="submit" disabled={isSubmitting} className="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
+          <button type="submit" disabled={isSubmitting} className="w-full bg-primary text-primary-foreground font-bold py-2.5 rounded-xl hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
             {isSubmitting ? <Loader2 className="animate-spin" size={18} /> : "Simpan"}
           </button>
         </form>
@@ -625,19 +651,19 @@ function BandsPanel({ productId }: { productId: string }) {
   const formatRupiah = (v: number | null) => (v === null ? "-" : new Intl.NumberFormat("id-ID").format(v));
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl shadow-border overflow-hidden">
       <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
         <h3 className="font-bold text-sm text-slate-800">Band Diskon Premi Bruto → Netto</h3>
         <button
           onClick={() => setIsAdding(true)}
-          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors"
+          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <Plus size={14} /> Tambah Band
         </button>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-[600px]">
+        <table className="w-full text-sm min-w-[600px] tabular-nums">
           <thead>
             <tr className="text-left text-xs text-slate-500 border-b border-slate-100 bg-slate-50">
               <th className="px-4 py-2.5 font-semibold">Plan</th>
@@ -662,8 +688,8 @@ function BandsPanel({ productId }: { productId: string }) {
                   <td className="px-4 py-2.5">{row.discount_percentage !== null ? `${(row.discount_percentage * 100).toFixed(0)}%` : "-"}</td>
                   <td className="px-4 py-2.5">{formatRupiah(row.fixed_netto)}</td>
                   <td className="px-4 py-2.5 text-right">
-                    <button onClick={() => setEditingRow(row)} className="p-1.5 text-slate-400 hover:text-slate-700 transition-colors inline-block"><Pencil size={14} /></button>
-                    <button onClick={() => handleDelete(row)} className="p-1.5 text-slate-400 hover:text-red-500 transition-colors inline-block"><Trash2 size={14} /></button>
+                    <button onClick={() => setEditingRow(row)} aria-label="Edit baris" className="p-1.5 text-slate-400 hover:text-slate-700 transition-colors inline-block"><Pencil size={14} /></button>
+                    <button onClick={() => handleDelete(row)} aria-label="Hapus baris" className="p-1.5 text-slate-400 hover:text-red-500 transition-colors inline-block"><Trash2 size={14} /></button>
                   </td>
                 </tr>
               ))
@@ -753,7 +779,7 @@ function DiscountBandFormModal({
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h3 className="text-base font-bold text-slate-900">{initial ? "Edit Band Diskon" : "Tambah Band Diskon"}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div className="space-y-1">
@@ -787,7 +813,7 @@ function DiscountBandFormModal({
 
           {errorMsg && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium">{errorMsg}</div>}
 
-          <button type="submit" disabled={isSubmitting} className="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
+          <button type="submit" disabled={isSubmitting} className="w-full bg-primary text-primary-foreground font-bold py-2.5 rounded-xl hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
             {isSubmitting ? <Loader2 className="animate-spin" size={18} /> : "Simpan"}
           </button>
         </form>
@@ -900,7 +926,7 @@ function ExcelUploadModal({
           <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <FileSpreadsheet size={18} className="text-emerald-600" /> Upload Excel Rate COI
           </h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><X size={18} /></button>
         </div>
 
         <div className="overflow-y-auto flex-1 p-5 sm:p-6 space-y-4">
@@ -1025,7 +1051,7 @@ function ExcelUploadModal({
                   <button
                     onClick={() => setMode("append")}
                     className={`flex-1 py-2 rounded-lg text-xs font-semibold border transition-colors ${
-                      mode === "append" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"
+                      mode === "append" ? "bg-primary text-primary-foreground border-primary" : "bg-white text-slate-600 border-slate-200"
                     }`}
                   >
                     Tambahkan ke data yang ada
@@ -1056,7 +1082,7 @@ function ExcelUploadModal({
               </p>
               <div className="w-full max-w-xs h-2 bg-slate-100 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-emerald-600 transition-all"
+                  className="h-full bg-emerald-600 transition-[width]"
                   style={{ width: `${progress.total > 0 ? (progress.done / progress.total) * 100 : 0}%` }}
                 />
               </div>

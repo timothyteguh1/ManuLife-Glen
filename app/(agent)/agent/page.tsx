@@ -27,7 +27,7 @@ const containerVariants = {
 
 const cardVariants = {
   hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" as const } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] as const } },
 };
 
 export default function AgentDashboard() {
@@ -91,8 +91,8 @@ export default function AgentDashboard() {
       <motion.div
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="bg-white dark:bg-zinc-900 rounded-2xl p-6 md:p-8 shadow-sm border border-border flex flex-col md:flex-row items-center justify-between gap-6"
+        transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+        className="bg-white dark:bg-zinc-900 rounded-2xl p-6 md:p-8 shadow-border flex flex-col md:flex-row items-center justify-between gap-6"
       >
         <div className="space-y-2 text-center md:text-left w-full md:w-1/2">
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Halo, Agen MDLA! 👋</h1>
@@ -111,7 +111,7 @@ export default function AgentDashboard() {
               key={progressPercent}
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="text-2xl font-bold text-primary"
+              className="text-2xl font-bold text-primary tabular-nums"
             >
               {progressPercent}%
             </motion.span>
@@ -121,7 +121,7 @@ export default function AgentDashboard() {
               className="h-full bg-primary rounded-full"
               initial={{ width: 0 }}
               animate={{ width: `${progressPercent}%` }}
-              transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
+              transition={{ duration: 1, ease: [0.23, 1, 0.32, 1], delay: 0.2 }}
             ></motion.div>
           </div>
           <p className="text-xs text-muted-foreground mt-3 text-right">
@@ -201,7 +201,7 @@ export default function AgentDashboard() {
                   <Link href={`/agent/lms/${module.id}`} className="block h-full">
                     <motion.div
                       whileHover={{ y: -4, boxShadow: "0 12px 24px -8px rgba(0,0,0,0.12)" }}
-                      whileTap={{ scale: 0.98 }}
+                      whileTap={{ scale: 0.96 }}
                       transition={{ duration: 0.2 }}
                       className={`${cardClass} h-full hover:border-primary`}
                     >

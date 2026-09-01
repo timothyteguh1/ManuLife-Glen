@@ -17,7 +17,7 @@ export default function AgentNavbar() {
   ];
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/60 backdrop-blur-xl transition-all">
+    <nav className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/60 backdrop-blur-xl">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo & Links */}
         <div className="flex items-center gap-8">
@@ -36,7 +36,7 @@ export default function AgentNavbar() {
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors duration-300 ${
                     isActive
                       ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -58,7 +58,7 @@ export default function AgentNavbar() {
           <button
             onClick={() => setIsMenuOpen((v) => !v)}
             className="md:hidden flex items-center justify-center w-9 h-9 rounded-full text-muted-foreground hover:bg-muted transition-colors"
-            aria-label="Buka menu"
+            aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
           >
             {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>

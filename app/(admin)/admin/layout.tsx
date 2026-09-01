@@ -25,7 +25,7 @@ export default function AdminLayout({
             initial={{ opacity: 0, scale: 0.95 }} // Memulai dengan zoom out sedikit (95%)
             animate={{ opacity: 1, scale: 1 }}    // Membesar ke ukuran normal (100%)
             exit={{ opacity: 0, scale: 1.05 }}    // Keluar dengan zoom in membesar (105%)
-            transition={{ duration: 0.4, ease: "easeOut" }} // Durasi animasi
+            transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }} // Durasi animasi
             className="h-full"
           >
             {children}

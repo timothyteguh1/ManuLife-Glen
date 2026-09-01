@@ -1,9 +1,11 @@
 import { supabase } from "@/lib/supabase";
 import type {
-  PremiCalculatorInput,
   PremiCalculatorResult,
   PremiResultRow,
   FormulaType,
+  DynamicFormValues,
+  Gender,
+  MasaSetor,
 } from "@/types";
 
 // ============================================================
@@ -13,12 +15,15 @@ import type {
 // daftarkan di switch pada calculatePremi().
 // JANGAN mengubah calculatePremiCoiUpRatio() untuk mengakomodasi
 // rumus produk lain — itu akan mencampur logika MDLA dengan produk
-// lain. Rumus tiap produk harus berdiri sendiri.
+// lain. Rumus tiap produk harus berdiri sendiri, dan masing-masing
+// bertanggung jawab meng-extract & memvalidasi field yang dia
+// butuhkan dari objek `values` generik (asalnya dari input_schema
+// produk terkait — lihat migration_input_schema.sql).
 // ============================================================
 
 export async function calculatePremi(
   productId: string,
-  input: PremiCalculatorInput
+  values: DynamicFormValues
 ): Promise<PremiCalculatorResult> {
   const { data: product, error: productError } = await supabase
     .from("insurance_products")
@@ -34,7 +39,7 @@ export async function calculatePremi(
 
   switch (formulaType) {
     case "coi_up_ratio":
-      return calculatePremiCoiUpRatio(productId, input);
+      return calculatePremiCoiUpRatio(productId, values);
     default:
       // Formula belum diimplementasikan untuk produk ini
       throw new Error(
@@ -76,9 +81,25 @@ function applyDiscount(premiBruto: number, bands: DiscountBand[]): number | "N/A
 
 async function calculatePremiCoiUpRatio(
   productId: string,
-  input: PremiCalculatorInput
+  values: DynamicFormValues
 ): Promise<PremiCalculatorResult> {
-  const { clientAge, clientGender, uangPertanggungan, masaSetor } = input;
+  // Extract & validasi field yang dibutuhkan formula ini. Key harus
+  // cocok dengan yang didefinisikan di input_schema produk MDLA
+  // (migration_input_schema.sql).
+  const clientAge = Number(values.clientAge);
+  const clientGender = String(values.clientGender) as Gender;
+  const masaSetor = String(values.masaSetor) as MasaSetor;
+  const uangPertanggungan = Number(values.uangPertanggungan);
+
+  if (!clientAge || clientAge < 1 || clientAge > 70) {
+    throw new Error("Usia harus di antara 1-70 tahun.");
+  }
+  if (clientGender !== "P" && clientGender !== "W") {
+    throw new Error("Jenis kelamin tidak valid.");
+  }
+  if (!uangPertanggungan || uangPertanggungan < 100_000_000) {
+    throw new Error("Uang Pertanggungan minimal Rp 100.000.000.");
+  }
 
   const { data: coiRows, error: coiError } = await supabase
     .from("coi_rates")
@@ -143,5 +164,5 @@ async function calculatePremiCoiUpRatio(
     return { plan: plan as PremiResultRow["plan"], rows: planRows };
   });
 
-  return { input, plans };
+  return { input: values, plans };
 }

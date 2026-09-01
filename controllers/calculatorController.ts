@@ -16,7 +16,7 @@ interface SaveCalculationInput {
   productId?: string;
   clientName: string;
   clientAge: number;
-  clientGender: Gender;
+  clientGender?: Gender;
   planChosen: Plan;
   masaSetor: string;
   masaPertanggungan: number;

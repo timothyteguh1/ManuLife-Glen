@@ -65,7 +65,7 @@ export interface PremiResultRow {
 }
 
 export interface PremiCalculatorResult {
-  input: PremiCalculatorInput;
+  input: DynamicFormValues; // nilai form generik, field-nya tergantung produk
   plans: {
     plan: Plan;
     rows: PremiResultRow[];
@@ -78,6 +78,33 @@ export interface PremiCalculatorResult {
 
 export type FormulaType = "coi_up_ratio";
 
+// ============================================================
+// Skema input dinamis: tiap produk mendefinisikan field input
+// yang dibutuhkan formula-nya sendiri. Form agent dirender otomatis
+// dari daftar ini, bukan hardcode per produk.
+// ============================================================
+
+export type InputFieldType = "text" | "number" | "select";
+
+export interface InputFieldOption {
+  value: string;
+  label: string;
+}
+
+export interface InputFieldSchema {
+  key: string; // harus cocok dengan key yang dibaca fungsi formula terkait
+  label: string;
+  type: InputFieldType;
+  required: boolean;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  options?: InputFieldOption[]; // wajib diisi kalau type === "select"
+}
+
+// Nilai form yang sudah diisi agent — generik, key sesuai InputFieldSchema.key
+export type DynamicFormValues = Record<string, string | number>;
+
 export interface InsuranceProduct {
   id: string;
   code: string;
@@ -85,6 +112,7 @@ export interface InsuranceProduct {
   description: string | null;
   is_active: boolean;
   formula_type: FormulaType;
+  input_schema: InputFieldSchema[];
   created_at: string;
 }
 

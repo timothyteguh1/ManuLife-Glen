@@ -15,12 +15,12 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-gray-50 font-sans pb-12 relative">
 
-      <Banner id="admin-welcome-banner" variant="rainbow" message="🎉 Pembaruan Sistem: Modul Manajemen Agen telah aktif!" />
+      <Banner id="admin-welcome-banner" variant="normal" message="🎉 Pembaruan Sistem: Modul Manajemen Agen telah aktif!" />
 
       <header className="border-b border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-30">
         <div className="flex items-center gap-3 sm:gap-6 min-w-0">
           <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 border border-gray-200 rounded-lg bg-gray-50 shrink-0">
-            <div className="w-5 h-5 bg-[#6771e4] rounded-full flex items-center justify-center text-[10px] text-white font-bold">O</div>
+            <div className="w-5 h-5 bg-primary rounded-full flex items-center justify-center text-[10px] text-white font-bold">O</div>
             <span className="text-sm font-medium text-gray-700 hidden sm:inline">One Vision</span>
           </div>
 
@@ -44,10 +44,10 @@ export default function AdminDashboard() {
         </div>
 
         <div className="md:hidden flex items-center gap-1 p-1 bg-gray-100 rounded-xl w-full mb-6 sticky top-[57px] z-20">
-          <button onClick={() => setActiveTab("overview")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "overview" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Overview</button>
-          <button onClick={() => setActiveTab("agents")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "agents" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Agen</button>
-          <button onClick={() => setActiveTab("lms")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "lms" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Materi</button>
-          <button onClick={() => setActiveTab("calculator")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "calculator" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Kalkulator</button>
+          <button onClick={() => setActiveTab("overview")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "overview" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Overview</button>
+          <button onClick={() => setActiveTab("agents")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "agents" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Agen</button>
+          <button onClick={() => setActiveTab("lms")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "lms" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Materi</button>
+          <button onClick={() => setActiveTab("calculator")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "calculator" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Kalkulator</button>
         </div>
 
         {activeTab === "overview" ? <OverviewTab /> : activeTab === "agents" ? <AgentsTab /> : activeTab === "lms" ? <LmsTab /> : <CalculatorAdminTab />}
