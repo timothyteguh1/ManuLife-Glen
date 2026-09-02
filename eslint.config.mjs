@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Skill packages (npx skills add ...) — kode/demo pihak ketiga yang
+    // di-symlink ke sini, bukan source project. Tanpa ini, ESLint ikut
+    // nge-parse asset seperti three.min.js yang dibundel demo skill
+    // WebGL/3D dan meledakkan jumlah masalah jadi puluhan ribu — bukan
+    // hasil dari kode project, dan bikin `npm run lint` nggak kepakai.
+    ".agents/**",
   ]),
 ]);
 

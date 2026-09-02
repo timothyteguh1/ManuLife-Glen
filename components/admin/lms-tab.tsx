@@ -161,7 +161,7 @@ export function LmsTab() {
   };
 
   return (
-    <div className="max-w-3xl space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-right-8 duration-500">
+    <div className="max-w-3xl space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-right-8 duration-300">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-800">
           Manajemen Modul & Chapter LMS

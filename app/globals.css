@@ -155,6 +155,28 @@
   }
 }
 
+/* Baseline dukungan prefers-reduced-motion — sebelumnya nol sama sekali
+   di project ini. Menekan transisi/animasi CSS biasa (transition-colors,
+   animate-in dari tw-animate-css, dst) ke nyaris instan buat user yang
+   mengaktifkan Reduce Motion di OS. Warna/opacity tetap berubah (cuma
+   nggak dianimasikan), jadi state tetap kebaca. Animasi Framer Motion
+   TIDAK tersentuh CSS ini — itu jalur terpisah (useReducedMotion()).
+   Kondisi query sengaja ditulis "screen and (...)" — BUKAN cuma
+   "(prefers-reduced-motion: reduce)" seperti punya shadcn/tailwind.css
+   (di-@import di atas) — supaya minifier Turbopack tidak menggabungkan
+   dua blok media-query yang teksnya identik dan diam-diam membuang
+   salah satunya (kejadian nyata saat pengembangan, sudah diverifikasi). */
+@media screen and (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer components {
   @keyframes moving-banner {
     from { background-position: 0% 0; }

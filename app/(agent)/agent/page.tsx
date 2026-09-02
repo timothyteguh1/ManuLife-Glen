@@ -109,7 +109,7 @@ export default function AgentDashboard() {
             </div>
             <motion.span
               key={progressPercent}
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               className="text-2xl font-bold text-primary tabular-nums"
             >
@@ -117,10 +117,13 @@ export default function AgentDashboard() {
             </motion.span>
           </div>
           <div className="h-3 w-full bg-slate-200 dark:bg-zinc-700 rounded-full overflow-hidden">
+            {/* scaleX, bukan width — width memicu reflow tiap frame,
+                scaleX cuma compositor (GPU), hasil visualnya identik. */}
             <motion.div
-              className="h-full bg-primary rounded-full"
-              initial={{ width: 0 }}
-              animate={{ width: `${progressPercent}%` }}
+              className="h-full w-full bg-primary rounded-full"
+              style={{ transformOrigin: "left" }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: progressPercent / 100 }}
               transition={{ duration: 1, ease: [0.23, 1, 0.32, 1], delay: 0.2 }}
             ></motion.div>
           </div>

@@ -61,7 +61,7 @@ export function ModuleList() {
           <Link
             key={mod.id}
             href={`/agent/lms/${mod.id}`}
-            className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-all flex flex-col gap-3"
+            className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-[border-color,box-shadow] flex flex-col gap-3"
           >
             <div className="w-10 h-10 rounded-xl bg-slate-900/5 flex items-center justify-center">
               {isFullyDone ? (
@@ -77,9 +77,14 @@ export function ModuleList() {
               </p>
             </div>
             <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden mt-1">
+              {/* scaleX, bukan width — width memicu reflow tiap frame,
+                  scaleX cuma compositor (GPU), hasil visualnya identik. */}
               <div
-                className="h-full bg-slate-800 rounded-full transition-all"
-                style={{ width: `${totalChapters > 0 ? (doneChapters / totalChapters) * 100 : 0}%` }}
+                className="h-full w-full bg-slate-800 rounded-full transition-transform"
+                style={{
+                  transformOrigin: "left",
+                  transform: `scaleX(${totalChapters > 0 ? doneChapters / totalChapters : 0})`,
+                }}
               />
             </div>
           </Link>

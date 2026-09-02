@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { Plan, Gender } from "@/types";
+import type { Plan, Gender, DynamicFormValues, PremiCalculatorResult } from "@/types";
 
 // Generator UUID v4 sederhana tanpa bergantung ke crypto.randomUUID()
 // (yang hanya tersedia di secure context: HTTPS atau localhost).
@@ -106,6 +106,7 @@ export async function saveCalculationHistoryBulk(inputs: SaveCalculationInput[])
 export interface CalculationHistoryRow {
   id: string;
   session_id: string | null;
+  product_id: string | null;
   client_name: string;
   client_age: number;
   client_gender: string | null;
@@ -120,6 +121,7 @@ export interface CalculationHistoryRow {
 
 export interface CalculationSession {
   sessionId: string;
+  productId: string | null;
   clientName: string;
   clientAge: number;
   clientGender: string | null;
@@ -167,6 +169,7 @@ export async function fetchMyCalculationSessions(): Promise<CalculationSession[]
     const first = sRows[0];
     return {
       sessionId,
+      productId: first.product_id,
       clientName: first.client_name,
       clientAge: first.client_age,
       clientGender: first.client_gender,
@@ -179,4 +182,58 @@ export async function fetchMyCalculationSessions(): Promise<CalculationSession[]
   sessions.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return sessions;
+}
+
+// ============================================================
+// Rekonstruksi sesi riwayat → bentuk yang sama dipakai Export PDF
+// ============================================================
+// Supaya membuka riwayat lama dan meng-export hasil baru lewat jalur
+// yang PERSIS SAMA (satu mekanisme, bukan tampilan modal terpisah).
+//
+// Baris dengan premiBruto null (kombinasi rate tidak ditemukan) TIDAK
+// pernah disimpan ke calculation_history sejak awal (lihat handleSaveAll
+// di kalkulator agent) — itu sudah konsisten dengan buildCalculationTableRows()
+// di lib/pdfTemplate.ts yang menampilkan "—" untuk kombinasi yang tidak
+// ada di data, jadi tidak perlu penanganan khusus di sini.
+//
+// premiNetto disimpan sebagai 0 untuk kasus "N/A" (premi < 5 juta) karena
+// kolomnya NOT NULL — dihitung ulang jadi "N/A" di sini berdasarkan
+// ambang yang sama persis dengan lib/calculatePremi.ts.
+const NETTO_NA_THRESHOLD = 5_000_000;
+
+export function sessionToExportContext(session: CalculationSession): {
+  values: DynamicFormValues;
+  result: PremiCalculatorResult;
+  productId: string | null;
+} {
+  const first = session.rows[0];
+
+  const values: DynamicFormValues = {
+    clientName: session.clientName,
+    clientAge: session.clientAge,
+    ...(session.clientGender ? { clientGender: session.clientGender } : {}),
+    uangPertanggungan: first?.target_up ?? 0,
+    ...(first?.masa_setor !== null && first?.masa_setor !== undefined
+      ? { masaSetor: String(first.masa_setor) }
+      : {}),
+  };
+
+  const plans: Plan[] = ["A", "B", "C"];
+  const result: PremiCalculatorResult = {
+    input: values,
+    plans: plans.map((plan) => ({
+      plan,
+      rows: session.rows
+        .filter((row) => row.plan_chosen === plan)
+        .map((row) => ({
+          plan,
+          masaPertanggungan: row.masa_pertanggungan ?? 0,
+          coiValue: null, // tidak disimpan di riwayat, tidak dibutuhkan buildCalculationTableRows
+          premiBruto: row.premi_bruto,
+          premiNetto: row.premi_bruto < NETTO_NA_THRESHOLD ? "N/A" : row.premi_netto,
+        })),
+    })),
+  };
+
+  return { values, result, productId: session.productId };
 }

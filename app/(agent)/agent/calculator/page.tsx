@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { createPortal } from "react-dom";
 import {
   Calculator,
   Loader2,
@@ -10,18 +9,20 @@ import {
   AlertCircle,
   Save,
   History,
-  X,
-  ChevronRight,
+  FileDown,
 } from "lucide-react";
 
 import { calculatePremi } from "@/lib/calculatePremi";
 import {
   saveCalculationHistoryBulk,
   fetchMyCalculationSessions,
+  sessionToExportContext,
   type CalculationSession,
 } from "@/controllers/calculatorController";
 import { fetchProducts } from "@/controllers/calculatorAdminController";
 import { DynamicForm, validateDynamicForm } from "@/components/calculator/dynamic-form";
+import { PdfExportButton } from "@/components/pdf/pdf-export-button";
+import { usePdfAutoExport } from "@/components/pdf/use-pdf-auto-export";
 import type {
   PremiCalculatorResult,
   Plan,
@@ -55,7 +56,10 @@ export default function CalculatorPage() {
 
   const [sessions, setSessions] = useState<CalculationSession[]>([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
-  const [openSession, setOpenSession] = useState<CalculationSession | null>(null);
+  // Satu hook export dipakai bareng: tombol Export PDF (hasil baru) DAN
+  // klik baris riwayat lama — supaya kedua jalur persis sama. Tidak ada
+  // modal pilih template — 1 kalkulasi = 1 template, otomatis.
+  const { exportPdf, isExporting } = usePdfAutoExport();
 
   const selectedProduct = products.find((p) => p.id === selectedProductId) || null;
 
@@ -295,6 +299,14 @@ export default function CalculatorPage() {
                   )}
                 </div>
               </div>
+              <div className="flex items-center gap-2 shrink-0">
+              <PdfExportButton
+                result={result}
+                values={result.input}
+                productId={selectedProductId}
+                isExporting={isExporting}
+                onExport={exportPdf}
+              />
               <motion.button
                 whileHover={{ scale: allSaved ? 1 : 1.02 }}
                 whileTap={{ scale: allSaved ? 1 : 0.96 }}
@@ -315,6 +327,7 @@ export default function CalculatorPage() {
                 )}
                 {allSaved ? "Semua Tersimpan" : "Simpan Semua Hasil"}
               </motion.button>
+              </div>
             </div>
 
             <AnimatePresence>
@@ -412,7 +425,7 @@ export default function CalculatorPage() {
             {sessions.map((session) => (
               <motion.button
                 key={session.sessionId}
-                onClick={() => setOpenSession(session)}
+                onClick={() => exportPdf(sessionToExportContext(session))}
                 whileHover={{ backgroundColor: "rgba(0,0,0,0.02)" }}
                 whileTap={{ scale: 0.96 }}
                 className="w-full flex items-center gap-4 px-5 py-4 text-left transition-colors group"
@@ -446,113 +459,14 @@ export default function CalculatorPage() {
                   {session.rows.length} hasil
                 </span>
 
-                <ChevronRight size={20} className="text-muted-foreground shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                <FileDown size={18} className="text-muted-foreground shrink-0 group-hover:text-primary transition-colors" />
               </motion.button>
             ))}
           </div>
         )}
       </motion.div>
 
-      {/* Modal detail sesi riwayat */}
-      <SessionDetailModal session={openSession} onClose={() => setOpenSession(null)} />
     </div>
   );
 }
 
-// ============================================================
-// Modal popup: detail satu sesi riwayat (semua plan+MP yang disimpan
-// dalam satu kali klik "Simpan Semua Hasil")
-// ============================================================
-function SessionDetailModal({
-  session,
-  onClose,
-}: {
-  session: CalculationSession | null;
-  onClose: () => void;
-}) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
-
-  return createPortal(
-    <AnimatePresence>
-      {session && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-md p-4 overflow-y-auto"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.2 }}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-zinc-900 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto max-h-[85vh] flex flex-col"
-          >
-            <div className="flex items-center gap-3 px-5 sm:px-6 py-5 border-b border-border shrink-0 bg-slate-50 dark:bg-zinc-800">
-              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-white font-bold text-base shrink-0 shadow-sm">
-                {session.clientName.charAt(0).toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-base font-bold truncate">{session.clientName}</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {session.clientAge} thn · {formatDate(session.createdAt)}
-                </p>
-              </div>
-              <button
-                onClick={onClose}
-                aria-label="Tutup"
-                className="p-2 rounded-lg text-muted-foreground hover:bg-white dark:hover:bg-zinc-700 transition-colors shrink-0"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto tabular-nums">
-              {(["A", "B", "C"] as const).map((plan) => {
-                const planRows = session.rows.filter((r) => r.plan_chosen === plan);
-                if (planRows.length === 0) return null;
-
-                const style =
-                  plan === "A"
-                    ? { header: "bg-blue-600", sub: "bg-blue-50 dark:bg-blue-950/30 text-blue-800" }
-                    : plan === "B"
-                    ? { header: "bg-violet-600", sub: "bg-violet-50 dark:bg-violet-950/30 text-violet-800" }
-                    : { header: "bg-emerald-600", sub: "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800" };
-
-                return (
-                  <div key={plan}>
-                    <div className={`px-5 sm:px-6 py-2.5 text-center text-white font-bold text-sm ${style.header}`}>
-                      Plan {plan}
-                    </div>
-                    <div className={`grid grid-cols-3 px-5 sm:px-6 py-2 text-xs font-bold ${style.sub}`}>
-                      <span>MP</span>
-                      <span className="text-right">Bruto</span>
-                      <span className="text-right">Netto</span>
-                    </div>
-                    {planRows.map((row) => (
-                      <div
-                        key={row.id}
-                        className="grid grid-cols-3 px-5 sm:px-6 py-3 text-sm border-b border-border last:border-0"
-                      >
-                        <span className="font-bold">
-                          {row.masa_pertanggungan ? `${row.masa_pertanggungan} Thn` : "-"}
-                        </span>
-                        <span className="text-right text-muted-foreground">{formatRupiah(row.premi_bruto)}</span>
-                        <span className="text-right font-bold">{formatRupiah(row.premi_netto)}</span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body
-  );
-}

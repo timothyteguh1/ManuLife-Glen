@@ -5,6 +5,15 @@ import AgentNavbar from "@/components/agent/agent-navbar";
 
 export default function AgentLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+
+  // Halaman cetak proposal dirender polos: navbar, padding, dan animasi
+  // scale di bawah semuanya akan ikut tercetak dan merusak ukuran A4.
+  // Tetap berada di bawah /agent supaya proteksi login di middleware.ts
+  // tetap berlaku.
+  if (pathname?.startsWith("/agent/proposal/print")) {
+    return <>{children}</>;
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <AgentNavbar />

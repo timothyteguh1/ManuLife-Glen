@@ -1,0 +1,64 @@
+/* ============================================================
+   CSS cetak halaman proposal
+   ============================================================
+   Sengaja file terpisah dan hanya di-import route ini — jangan
+   dipindah ke globals.css, karena @page berlaku ke seluruh dokumen
+   dan akan mempengaruhi halaman lain saat dicetak. */
+
+/* Halaman kertas persis A4 tanpa margin: elemen sudah disimpan dalam
+   koordinat 794x1123 px (A4 @96dpi), jadi pemetaannya 1:1. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+.pdf-print-root {
+  background: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 0;
+  min-height: 100vh;
+}
+
+.pdf-print-page {
+  background: #ffffff;
+  /* Bayangan hanya untuk pratinjau di layar; dimatikan saat mencetak. */
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+@media print {
+  /* Latar abu-abu pratinjau tidak boleh ikut ke kertas. */
+  .pdf-print-root {
+    background: none;
+    padding: 0;
+    gap: 0;
+    display: block;
+    min-height: 0;
+  }
+
+  .pdf-print-page {
+    box-shadow: none;
+    /* Tiap halaman kanvas = tepat satu lembar kertas. */
+    break-after: page;
+    page-break-after: always;
+  }
+
+  /* Lembar terakhir tidak boleh memicu halaman kosong tambahan. */
+  .pdf-print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  /* Blok warna & latar wajib ikut tercetak, jangan dihemat browser. */
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  /* Bar kontrol di atas layar tidak ikut tercetak. */
+  .pdf-print-hide {
+    display: none !important;
+  }
+}

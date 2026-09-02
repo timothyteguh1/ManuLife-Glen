@@ -62,7 +62,7 @@ export function CalculatorAdminTab() {
   }, []);
 
   return (
-    <div className="max-w-3xl space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-right-8 duration-500">
+    <div className="max-w-3xl space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-right-8 duration-300">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-800">Kalkulator Premi</h1>
         <p className="text-sm text-slate-500">Kelola produk, rate COI, dan band diskon untuk kalkulator agent.</p>

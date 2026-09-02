@@ -7,7 +7,7 @@ export default function LoginPage() {
   return (
     <motion.div
       // 1. Kondisi awal sebelum muncul (Kecil & Transparan)
-      initial={{ scale: 0.8, opacity: 0 }}
+      initial={{ scale: 0.95, opacity: 0 }}
       
       // 2. Kondisi akhir saat muncul (Ukuran Normal 100% & Terlihat)
       animate={{ scale: 1, opacity: 1 }}

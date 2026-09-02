@@ -136,3 +136,117 @@ export interface DiscountBandRow {
   max_premi_bruto: number | null;
   fixed_netto: number | null;
 }
+
+// ============================================================
+// Tipe untuk fitur Template PDF (editor ala Canva oleh admin)
+// ============================================================
+// Admin menyusun template sekali, semua agent memakainya. Koordinat
+// & ukuran elemen memakai satuan piksel CSS pada ruang A4 @96dpi
+// (794 x 1123 px — lihat PAGE_WIDTH/PAGE_HEIGHT di lib/pdfTemplate.ts).
+// Dipilih supaya @page { size: A4; margin: 0 } mencetak 1:1 tanpa
+// konversi satuan sama sekali.
+
+export type PdfElementType = "text" | "image" | "shape" | "table";
+
+// Properti yang dimiliki SEMUA jenis elemen.
+interface PdfElementBase {
+  id: string;
+  x: number; // jarak dari kiri halaman (px)
+  y: number; // jarak dari atas halaman (px)
+  width: number;
+  height: number;
+}
+
+export type PdfTextAlign = "left" | "center" | "right";
+
+export interface PdfTextElement extends PdfElementBase {
+  type: "text";
+  // Boleh mengandung placeholder seperti {{clientName}} — diganti nilai
+  // asli saat agent export. Lihat resolvePlaceholders() di lib/pdfTemplate.ts.
+  content: string;
+  fontSize: number;
+  fontWeight: "normal" | "bold";
+  fontStyle: "normal" | "italic";
+  color: string; // hex, mis. "#0F172A" — sengaja BUKAN token oklch
+  align: PdfTextAlign;
+  lineHeight: number; // pengali, mis. 1.4
+}
+
+export interface PdfImageElement extends PdfElementBase {
+  type: "image";
+  url: string; // public URL dari bucket 'pdf-assets'
+  objectFit: "cover" | "contain";
+  radius: number;
+}
+
+export type PdfShapeKind = "rect" | "circle" | "line";
+
+export interface PdfShapeElement extends PdfElementBase {
+  type: "shape";
+  shape: PdfShapeKind;
+  fill: string;
+  radius: number; // hanya dipakai shape 'rect'
+  borderColor: string;
+  borderWidth: number;
+}
+
+// "manual"      = isi tabel diketik admin, tampil apa adanya.
+// "calculation" = isi tabel DIGANTI hasil kalkulasi agent saat export.
+//                 Di editor tetap menampilkan `rows` sebagai contoh.
+export type PdfTableDataSource = "manual" | "calculation";
+
+export interface PdfTableElement extends PdfElementBase {
+  type: "table";
+  dataSource: PdfTableDataSource;
+  rows: string[][];
+  headerRow: boolean;
+  fontSize: number;
+  color: string;
+  headerFill: string;
+  headerColor: string;
+  borderColor: string;
+}
+
+export type PdfElement =
+  | PdfTextElement
+  | PdfImageElement
+  | PdfShapeElement
+  | PdfTableElement;
+
+// 'calculation_result' hanya penanda/badge halaman. Yang benar-benar
+// mengikat data hasil kalkulasi adalah elemen tabel dengan
+// dataSource: "calculation", supaya admin bebas menaruh & mengatur
+// ukurannya — bukan slot tetap.
+export type PdfPageType = "design" | "calculation_result";
+
+export interface PdfTemplatePage {
+  id: string;
+  template_id: string;
+  page_order: number;
+  page_type: PdfPageType;
+  background_color: string;
+  elements: PdfElement[]; // JSONB di Supabase
+  created_at: string;
+}
+
+export interface PdfTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  product_id: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PdfTemplateWithPages extends PdfTemplate {
+  pages: PdfTemplatePage[];
+}
+
+// Data milik agent yang dipakai mengisi placeholder & tabel kalkulasi
+// saat export. Dibentuk di sisi agent, bukan disimpan di database.
+export interface PdfExportContext {
+  values: DynamicFormValues; // input form agent (clientName, clientAge, dst)
+  result: PremiCalculatorResult | null;
+  agentName: string;
+}

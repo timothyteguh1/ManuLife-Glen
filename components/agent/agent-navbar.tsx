@@ -69,10 +69,14 @@ export default function AgentNavbar() {
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
+            // height (bukan transform) sengaja dipertahankan di sini — panel
+            // ini beneran mendorong konten di bawahnya turun (bagian dari
+            // alur dokumen, bukan overlay), jadi tidak ada padanan
+            // transform/clip-path yang aman tanpa mengubah perilaku layout-nya.
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
             className="md:hidden overflow-hidden border-t border-border/40 bg-background/95 backdrop-blur-xl"
           >
             <div className="px-4 py-3 space-y-1">

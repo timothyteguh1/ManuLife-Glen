@@ -80,7 +80,7 @@ export function AgentsTab() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 animate-in fade-in slide-in-from-right-8 duration-500">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 animate-in fade-in slide-in-from-right-8 duration-300">
       {/* Kolom Kiri: Form */}
       <div className="lg:col-span-1">
         <div className="bg-white rounded-2xl p-5 sm:p-6 md:p-8 border border-gray-200 shadow-sm lg:sticky lg:top-24">
@@ -232,10 +232,13 @@ export function AgentsTab() {
                     </div>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                    {/* scaleX, bukan width — width memicu reflow tiap frame,
+                        scaleX cuma compositor (GPU), hasil visualnya identik. */}
                     <motion.div
-                      className={`h-full rounded-full ${agent.progress_percentage === 100 ? "bg-emerald-500" : "bg-primary"}`}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${agent.progress_percentage}%` }}
+                      className={`h-full w-full rounded-full ${agent.progress_percentage === 100 ? "bg-emerald-500" : "bg-primary"}`}
+                      style={{ transformOrigin: "left" }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: agent.progress_percentage / 100 }}
                       transition={{ duration: 0.9, ease: [0.23, 1, 0.32, 1], delay: 0.15 }}
                     ></motion.div>
                   </div>

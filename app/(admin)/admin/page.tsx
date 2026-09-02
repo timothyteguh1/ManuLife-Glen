@@ -8,9 +8,10 @@ import { OverviewTab } from "@/components/admin/overview-tab";
 import { AgentsTab } from "@/components/admin/agents-tab";
 import { LmsTab } from "@/components/admin/lms-tab";
 import { CalculatorAdminTab } from "@/components/admin/calculator-admin-tab";
+import { PdfTemplatesTab } from "@/components/admin/pdf-templates-tab";
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"overview" | "agents" | "lms" | "calculator">("agents");
+  const [activeTab, setActiveTab] = useState<"overview" | "agents" | "lms" | "calculator" | "pdf">("agents");
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans pb-12 relative">
@@ -29,6 +30,7 @@ export default function AdminDashboard() {
             <button onClick={() => setActiveTab("agents")} className={`transition-colors hover:text-gray-900 ${activeTab === "agents" ? "text-gray-900 font-semibold" : ""}`}>Manajemen Agen</button>
             <button onClick={() => setActiveTab("lms")} className={`transition-colors hover:text-gray-900 ${activeTab === "lms" ? "text-gray-900 font-semibold" : ""}`}>Materi Pelatihan</button>
             <button onClick={() => setActiveTab("calculator")} className={`transition-colors hover:text-gray-900 ${activeTab === "calculator" ? "text-gray-900 font-semibold" : ""}`}>Kalkulator</button>
+            <button onClick={() => setActiveTab("pdf")} className={`transition-colors hover:text-gray-900 ${activeTab === "pdf" ? "text-gray-900 font-semibold" : ""}`}>Template PDF</button>
           </nav>
         </div>
 
@@ -48,9 +50,10 @@ export default function AdminDashboard() {
           <button onClick={() => setActiveTab("agents")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "agents" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Agen</button>
           <button onClick={() => setActiveTab("lms")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "lms" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Materi</button>
           <button onClick={() => setActiveTab("calculator")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "calculator" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Kalkulator</button>
+          <button onClick={() => setActiveTab("pdf")} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${activeTab === "pdf" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"}`}>Template</button>
         </div>
 
-        {activeTab === "overview" ? <OverviewTab /> : activeTab === "agents" ? <AgentsTab /> : activeTab === "lms" ? <LmsTab /> : <CalculatorAdminTab />}
+        {activeTab === "overview" ? <OverviewTab /> : activeTab === "agents" ? <AgentsTab /> : activeTab === "lms" ? <LmsTab /> : activeTab === "calculator" ? <CalculatorAdminTab /> : <PdfTemplatesTab />}
 
       </main>
     </div>

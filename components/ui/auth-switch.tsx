@@ -48,59 +48,82 @@ export function AuthSwitch() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-[#7e73f8] to-[#5a48d8] p-4 font-sans">
-      <div className="relative w-full max-w-4xl h-[600px] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
-        
+      <div className="relative w-full max-w-4xl h-auto md:h-[600px] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
+
         {/* =========================================
             PANEL SIGN UP (BERADA DI KIRI)
             ========================================= */}
-        <div className="absolute top-0 left-0 w-full md:w-1/2 h-full p-8 md:p-12 flex flex-col justify-center items-center">
+        {/* Di bawah md, overlay biru yang biasanya jadi tombol ganti
+            panel ikut hidden (lihat di bawah) — jadi di mobile, hanya
+            SATU panel yang ditampilkan sekaligus (dikontrol isLogin),
+            bergeser dari `absolute` ke `relative` supaya kontainer bisa
+            menyesuaikan tinggi ke kontennya, bukan terpotong h-[600px]. */}
+        <div className={`${!isLogin ? "flex" : "hidden md:flex"} relative md:absolute md:top-0 md:left-0 w-full md:w-1/2 md:h-full py-10 px-8 md:p-12 flex-col justify-center items-center`}>
           <h1 className="text-4xl font-extrabold text-gray-800 mb-8">Sign up</h1>
           
           <form onSubmit={handleSignUp} className="w-full max-w-sm space-y-4">
             <div className="relative flex items-center">
               <User className="absolute left-4 w-5 h-5 text-gray-400" />
-              <input type="text" placeholder="Full Name" value={upName} onChange={(e) => setUpName(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-all" />
+              <input type="text" placeholder="Full Name" value={upName} onChange={(e) => setUpName(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
             </div>
             <div className="relative flex items-center">
               <Mail className="absolute left-4 w-5 h-5 text-gray-400" />
-              <input type="email" placeholder="Email" value={upEmail} onChange={(e) => setUpEmail(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-all" />
+              <input type="email" placeholder="Email" value={upEmail} onChange={(e) => setUpEmail(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
             </div>
             <div className="relative flex items-center">
               <Lock className="absolute left-4 w-5 h-5 text-gray-400" />
-              <input type="password" placeholder="Password" value={upPassword} onChange={(e) => setUpPassword(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-all" />
+              <input type="password" placeholder="Password" value={upPassword} onChange={(e) => setUpPassword(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
             </div>
             <div className="pt-2 flex justify-center">
-              <button type="submit" className="w-[60%] bg-[#6771e4] text-white font-bold rounded-full py-3.5 hover:bg-[#5660d1] transition-all">
+              <button type="submit" className="w-[60%] bg-[#6771e4] text-white font-bold rounded-full py-3.5 hover:bg-[#5660d1] transition-colors">
                 SIGN UP
               </button>
             </div>
           </form>
+
+          {/* Pengganti tombol di overlay biru (hidden di mobile) —
+              satu-satunya cara pindah panel di layar sempit. */}
+          <p className="mt-5 text-xs text-gray-500 md:hidden">
+            Sudah punya akun?{" "}
+            <button type="button" onClick={() => setIsLogin(true)} className="font-semibold text-[#6771e4] hover:underline">
+              Masuk
+            </button>
+          </p>
         </div>
 
         {/* =========================================
             PANEL SIGN IN (BERADA DI KANAN)
             ========================================= */}
-        <div className="absolute top-0 right-0 w-full md:w-1/2 h-full p-8 md:p-12 flex flex-col justify-center items-center">
+        <div className={`${isLogin ? "flex" : "hidden md:flex"} relative md:absolute md:top-0 md:right-0 w-full md:w-1/2 md:h-full py-10 px-8 md:p-12 flex-col justify-center items-center`}>
           <h1 className="text-4xl font-extrabold text-gray-800 mb-8">Sign in</h1>
           
           <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4">
             <div className="relative flex items-center">
               <Mail className="absolute left-4 w-5 h-5 text-gray-400" />
-              <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-all" />
+              <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
             </div>
             <div className="relative flex items-center">
               <Lock className="absolute left-4 w-5 h-5 text-gray-400" />
-              <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-all" />
+              <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
             </div>
             
             {errorMsg && <p className="text-red-500 text-xs text-center font-medium px-2">{errorMsg}</p>}
             
             <div className="pt-2 flex justify-center">
-              <button type="submit" disabled={isLoading} className="w-[60%] bg-[#6771e4] text-white font-bold rounded-full py-3.5 hover:bg-[#5660d1] hover:shadow-lg transition-all flex justify-center items-center disabled:opacity-70">
+              <button type="submit" disabled={isLoading} className="w-[60%] bg-[#6771e4] text-white font-bold rounded-full py-3.5 hover:bg-[#5660d1] hover:shadow-lg transition-[background-color,box-shadow] flex justify-center items-center disabled:opacity-70">
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "LOGIN"}
               </button>
             </div>
           </form>
+
+          {/* Pengganti tombol di overlay biru (hidden di mobile) —
+              satu-satunya cara pindah panel di layar sempit. */}
+          <p className="mt-5 text-xs text-gray-500 md:hidden">
+            Belum punya akun?{" "}
+            <button type="button" onClick={() => setIsLogin(false)} className="font-semibold text-[#6771e4] hover:underline">
+              Daftar
+            </button>
+          </p>
 
           {/* SOCIAL MEDIA LOGIN (SVG Asli yang Anti-Error) */}
           <div className="mt-8 text-center w-full max-w-sm">
