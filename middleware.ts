@@ -53,8 +53,10 @@ export async function middleware(request: NextRequest) {
 
     const role = profile?.role;
 
-    // Jika user yg sudah login mencoba buka /login atau / (halaman awal), kembalikan ke dashboard!
-    if (path === '/login' || path === '/') {
+    // Jika user yg sudah login mencoba buka /login, /forgot-password, atau /
+    // (halaman awal), kembalikan ke dashboard! (/reset-password SENGAJA
+    // tidak dimasukkan sini — lihat catatan di export const config di bawah.)
+    if (path === '/login' || path === '/forgot-password' || path === '/') {
       url.pathname = role === 'admin' ? '/admin' : '/agent';
       return NextResponse.redirect(url);
     }
@@ -77,5 +79,15 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // PASTIKAN menambahkan '/' di dalam array matcher ini agar diawasi!
-  matcher: ['/', '/admin/:path*', '/agent/:path*', '/login'],
+  //
+  // '/reset-password' SENGAJA TIDAK dimasukkan ke matcher ini. Klik link
+  // reset dari email membuat "sesi recovery" sementara di Supabase — kalau
+  // halaman itu diawasi middleware ini, aturan "user sudah login → usir ke
+  // dashboard" di atas bakal nendang user itu SEBELUM sempat ganti
+  // password. Solusinya bukan nge-exception-in logic di atas (rawan salah
+  // kalau nanti ada yang lupa), tapi biarkan halaman itu 100% di luar
+  // jangkauan middleware — validasi "ini beneran sesi recovery yang sah
+  // atau bukan" dilakukan sendiri oleh halaman /reset-password (dengar
+  // event PASSWORD_RECOVERY dari Supabase client), bukan oleh middleware.
+  matcher: ['/', '/admin/:path*', '/agent/:path*', '/login', '/forgot-password'],
 };

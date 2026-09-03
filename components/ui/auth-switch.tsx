@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { loginUser } from "@/controllers/authController";
-import { Mail, Lock, User, Loader2 } from "lucide-react";
+import { Mail, User, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { AuthPasswordInput } from "@/components/ui/auth-password-input";
 
 export function AuthSwitch() {
   // State untuk mengontrol panel mana yang aktif (true = Sign In, false = Sign Up)
@@ -70,10 +72,7 @@ export function AuthSwitch() {
               <Mail className="absolute left-4 w-5 h-5 text-gray-400" />
               <input type="email" placeholder="Email" value={upEmail} onChange={(e) => setUpEmail(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
             </div>
-            <div className="relative flex items-center">
-              <Lock className="absolute left-4 w-5 h-5 text-gray-400" />
-              <input type="password" placeholder="Password" value={upPassword} onChange={(e) => setUpPassword(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
-            </div>
+            <AuthPasswordInput value={upPassword} onChange={setUpPassword} placeholder="Password" showStrength />
             <div className="pt-2 flex justify-center">
               <button type="submit" className="w-[60%] bg-[#6771e4] text-white font-bold rounded-full py-3.5 hover:bg-[#5660d1] transition-colors">
                 SIGN UP
@@ -102,11 +101,14 @@ export function AuthSwitch() {
               <Mail className="absolute left-4 w-5 h-5 text-gray-400" />
               <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
             </div>
-            <div className="relative flex items-center">
-              <Lock className="absolute left-4 w-5 h-5 text-gray-400" />
-              <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow" />
+            <AuthPasswordInput value={password} onChange={setPassword} placeholder="Password" />
+
+            <div className="text-right -mt-2">
+              <Link href="/forgot-password" className="text-xs font-medium text-gray-500 hover:text-[#6771e4] transition-colors">
+                Lupa password?
+              </Link>
             </div>
-            
+
             {errorMsg && <p className="text-red-500 text-xs text-center font-medium px-2">{errorMsg}</p>}
             
             <div className="pt-2 flex justify-center">
