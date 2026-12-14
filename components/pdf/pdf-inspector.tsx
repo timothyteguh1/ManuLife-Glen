@@ -6,6 +6,7 @@ import type { PdfElement, PdfPageType, PdfTemplatePage } from "@/types";
 import { PAGE_HEIGHT, PAGE_WIDTH, PLACEHOLDER_TOKENS, clampPosition, clampSize } from "@/lib/pdfTemplate";
 import { uploadPdfAsset } from "@/controllers/pdfTemplateController";
 import { PdfLayersPanel, type LayerMoveDirection } from "./pdf-layers-panel";
+import { PdfAlignBar, type AlignAction, type DistributeAxis } from "./pdf-align-bar";
 
 // ============================================================
 // Panel properti elemen terpilih (sisi kanan editor)
@@ -78,6 +79,13 @@ interface PdfInspectorProps {
   onSelectElement: (id: string) => void;
   onReorderElements: (fromIndex: number, toIndex: number) => void;
   onMoveElement: (id: string, direction: LayerMoveDirection) => void;
+  // Jumlah elemen terpilih. >1 = panel "N elemen dipilih" menggantikan
+  // panel properti satu elemen.
+  selectionCount?: number;
+  onAlign?: (action: AlignAction) => void;
+  onDistribute?: (axis: DistributeAxis) => void;
+  onDeleteSelection?: () => void;
+  onDuplicateSelection?: () => void;
   // "sidebar" (default): panel kanan permanen di editor tablet/desktop.
   // "sheet": dipakai di dalam PdfMobileSheet (mode HP) — isi/logic sama
   // persis, cuma pembungkus terluarnya full-width tanpa lebar/border tetap.
@@ -95,6 +103,11 @@ export function PdfInspector({
   onSelectElement,
   onReorderElements,
   onMoveElement,
+  selectionCount = 0,
+  onAlign,
+  onDistribute,
+  onDeleteSelection,
+  onDuplicateSelection,
   variant = "sidebar",
 }: PdfInspectorProps) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -168,7 +181,44 @@ export function PdfInspector({
       />
 
       {/* --- Properti elemen terpilih --- */}
-      {!element ? (
+      {selectionCount > 1 ? (
+        <div className="p-3 space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold text-slate-700">{selectionCount} elemen dipilih</h4>
+            <div className="flex items-center gap-0.5">
+              {onDuplicateSelection && (
+                <button
+                  type="button"
+                  onClick={onDuplicateSelection}
+                  aria-label="Duplikat elemen terpilih"
+                  title="Duplikat (Ctrl/⌘+D)"
+                  className="p-1 pointer-coarse:p-2.5 text-slate-400 hover:text-primary transition-colors"
+                >
+                  <Copy size={14} />
+                </button>
+              )}
+              {onDeleteSelection && (
+                <button
+                  type="button"
+                  onClick={onDeleteSelection}
+                  aria-label="Hapus elemen terpilih"
+                  title="Hapus (Delete)"
+                  className="p-1 pointer-coarse:p-2.5 text-slate-400 hover:text-red-500 transition-colors"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+          {onAlign && onDistribute && (
+            <PdfAlignBar count={selectionCount} onAlign={onAlign} onDistribute={onDistribute} />
+          )}
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Geser salah satunya untuk memindahkan semuanya. Shift+klik untuk menambah atau
+            mengurangi pilihan.
+          </p>
+        </div>
+      ) : !element ? (
         <p className="p-3 text-xs text-slate-400 leading-relaxed">
           Klik salah satu elemen di halaman untuk mengubah isi, warna, posisi, dan ukurannya.
         </p>
@@ -207,6 +257,10 @@ export function PdfInspector({
               </button>
             </div>
           </div>
+
+          {onAlign && onDistribute && (
+            <PdfAlignBar count={1} onAlign={onAlign} onDistribute={onDistribute} />
+          )}
 
           {/* Posisi & ukuran — sama untuk semua jenis elemen. X/Y lewat
               clampPosition() (ukuran tetap, posisi yang mengalah), Lebar/

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Image as ImageIcon,
+  BoxSelect,
   Layers,
   Loader2,
   PanelLeftClose,
@@ -40,6 +41,7 @@ import { PdfCanvas } from "./pdf-canvas";
 import { PdfInspector } from "./pdf-inspector";
 import { PdfPageStrip } from "./pdf-page-strip";
 import { PdfMobileSheet } from "./pdf-mobile-sheet";
+import { computeAlign, computeDistribute, type AlignAction, type DistributeAxis } from "./pdf-align-bar";
 
 // ============================================================
 // Editor template PDF
@@ -119,7 +121,13 @@ interface PdfEditorProps {
 export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) {
   const [pages, setPages] = useState<PdfTemplatePage[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Seleksi bisa lebih dari satu elemen (Shift+klik, kotak seleksi,
+  // Ctrl/⌘+A, mode "Pilih banyak"). Panel properti per-elemen hanya
+  // tampil saat tepat satu yang terpilih (`selectedId`).
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selectedId = selectedIds.length === 1 ? selectedIds[0] : null;
+  const setSelectedId = useCallback((id: string | null) => setSelectedIds(id ? [id] : []), []);
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
   // HP (<640px) mulai di 65% tetap, bukan "Pas layar" — lihat efek zoom di bawah.
   // (Editor baru dirender setelah data dimuat di klien, jadi `window` aman.)
   const [zoomMode, setZoomMode] = useState<ZoomMode>(() =>
@@ -330,7 +338,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
     const index = Math.min(snapshot.activeIndex, snapshot.pages.length - 1);
     activeIndexRef.current = index;
     setActiveIndex(index);
-    setSelectedId(null);
+    setSelectedIds([]);
     setIsDirty(snapshot.pages !== savedPagesRef.current);
     setMessage("");
     lastMutationRef.current = null;
@@ -428,31 +436,59 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
     [activeIndex, mutatePages]
   );
 
-  const deleteElement = useCallback(
-    (id: string) => {
-      if (!pagesRef.current[activeIndex]?.elements.some((el) => el.id === id)) return;
-      mutatePages((prev) =>
-        prev.map((page, i) =>
-          i === activeIndex
-            ? { ...page, elements: page.elements.filter((el) => el.id !== id) }
-            : page
-        )
+  // Banyak elemen sekaligus dalam SATU langkah riwayat (geser grup,
+  // rata/sebar). Kunci gesture yang sama menggabungkan satu tarikan.
+  const patchElements = useCallback(
+    (updates: { id: string; patch: Partial<PdfElement> }[], coalesceKey?: string) => {
+      if (updates.length === 0) return;
+      const byId = new Map(updates.map((u) => [u.id, u.patch]));
+      mutatePages(
+        (prev) =>
+          prev.map((page, i) =>
+            i === activeIndex
+              ? {
+                  ...page,
+                  elements: page.elements.map((el) =>
+                    byId.has(el.id) ? ({ ...el, ...byId.get(el.id) } as PdfElement) : el
+                  ),
+                }
+              : page
+          ),
+        coalesceKey
       );
-      setSelectedId(null);
-      setUndoToast("Elemen dihapus");
     },
     [activeIndex, mutatePages]
   );
 
+  const deleteElements = useCallback(
+    (ids: string[]) => {
+      const existing = pagesRef.current[activeIndex]?.elements.filter((el) => ids.includes(el.id)) ?? [];
+      if (existing.length === 0) return;
+      mutatePages((prev) =>
+        prev.map((page, i) =>
+          i === activeIndex
+            ? { ...page, elements: page.elements.filter((el) => !ids.includes(el.id)) }
+            : page
+        )
+      );
+      setSelectedIds([]);
+      setUndoToast(existing.length === 1 ? "Elemen dihapus" : `${existing.length} elemen dihapus`);
+    },
+    [activeIndex, mutatePages]
+  );
+  const deleteElement = useCallback((id: string) => deleteElements([id]), [deleteElements]);
+  const deleteSelected = useCallback(() => deleteElements(selectedIds), [deleteElements, selectedIds]);
+
   // Nyeleksi elemen di kanvas — di HP juga langsung buka sheet properti
   // (di tablet/desktop nggak perlu, panelnya kan sudah selalu kelihatan
-  // di samping kanvas).
-  const handleSelectElement = useCallback(
-    (id: string | null) => {
-      setSelectedId(id);
-      if (isPhone && id) setMobileSheet("inspector");
+  // di samping kanvas). Mode "Pilih banyak" tidak membuka sheet supaya
+  // admin bisa terus mengetuk elemen berikutnya.
+  const handleSelectElements = useCallback(
+    (ids: string[]) => {
+      setSelectedIds(ids);
+      if (isPhone && ids.length === 1 && !multiSelectMode) setMobileSheet("inspector");
     },
-    [isPhone]
+    [isPhone, multiSelectMode]
   );
 
   const addElement = useCallback(
@@ -464,7 +500,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
         )
       );
       // Langsung terpilih supaya admin bisa segera mengeditnya di panel kanan.
-      setSelectedId(element.id);
+      setSelectedIds([element.id]);
     },
     [activeIndex, mutatePages]
   );
@@ -472,58 +508,81 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   // --- Salin / tempel / duplikat elemen ---
   // Papan klip internal (bukan clipboard sistem): cukup untuk memindahkan
   // elemen antar halaman template yang sama, dan tidak butuh izin browser.
-  const clipboardRef = useRef<PdfElement | null>(null);
+  const clipboardRef = useRef<PdfElement[]>([]);
 
   // Menaruh salinan elemen di halaman aktif, bergeser 16px supaya tidak
-  // menumpuk persis di atas aslinya (dan tetap di dalam halaman).
-  const insertCopy = useCallback(
-    (source: PdfElement) => {
+  // menumpuk persis di atas aslinya. Grup digeser bersama (jarak antar
+  // elemen tetap) dan tetap di dalam halaman.
+  const insertCopies = useCallback(
+    (sources: PdfElement[]) => {
+      if (sources.length === 0) return [];
       const offset = GRID_SIZE * 2;
-      const box = clampPosition({
-        x: source.x + offset,
-        y: source.y + offset,
-        width: source.width,
-        height: source.height,
-      });
-      const copy = {
-        ...structuredClone(source),
-        ...box,
-        id: generateElementId(),
-      } as PdfElement;
+      const left = Math.min(...sources.map((el) => el.x));
+      const top = Math.min(...sources.map((el) => el.y));
+      const right = Math.max(...sources.map((el) => el.x + el.width));
+      const bottom = Math.max(...sources.map((el) => el.y + el.height));
+      const group = clampPosition({ x: left + offset, y: top + offset, width: right - left, height: bottom - top });
+      const dx = group.x - left;
+      const dy = group.y - top;
+      const copies = sources.map(
+        (source) =>
+          ({
+            ...structuredClone(source),
+            x: source.x + dx,
+            y: source.y + dy,
+            id: generateElementId(),
+          }) as PdfElement
+      );
       mutatePages((prev) =>
         prev.map((page, i) =>
-          i === activeIndex ? { ...page, elements: [...page.elements, copy] } : page
+          i === activeIndex ? { ...page, elements: [...page.elements, ...copies] } : page
         )
       );
-      setSelectedId(copy.id);
-      return copy;
+      setSelectedIds(copies.map((c) => c.id));
+      return copies;
     },
     [activeIndex, mutatePages]
+  );
+
+  const selectedElements = useCallback(
+    () => pagesRef.current[activeIndex]?.elements.filter((el) => selectedIds.includes(el.id)) ?? [],
+    [activeIndex, selectedIds]
   );
 
   const duplicateElement = useCallback(
     (id: string) => {
       const source = pagesRef.current[activeIndex]?.elements.find((el) => el.id === id);
-      if (source) insertCopy(source);
+      if (source) insertCopies([source]);
     },
-    [activeIndex, insertCopy]
+    [activeIndex, insertCopies]
   );
+  const duplicateSelected = useCallback(() => insertCopies(selectedElements()), [insertCopies, selectedElements]);
 
-  // Panah = geser 1px, Shift+panah = geser 8px (satu kotak grid).
+  // Panah = geser 1px, Shift+panah = geser 8px (satu kotak grid). Seleksi
+  // banyak bergeser bersama, berhenti di tepi halaman sebagai satu grup.
   // Tekanan beruntun digabung jadi satu langkah undo (coalesceKey sama).
-  const nudgeElement = useCallback(
-    (id: string, dx: number, dy: number) => {
-      const el = pagesRef.current[activeIndex]?.elements.find((item) => item.id === id);
-      if (!el) return;
-      const box = clampPosition({ x: el.x + dx, y: el.y + dy, width: el.width, height: el.height });
-      if (box.x === el.x && box.y === el.y) return;
-      patchElement(id, { x: box.x, y: box.y }, `nudge:${id}`);
+  const nudgeSelected = useCallback(
+    (dx: number, dy: number) => {
+      const els = selectedElements();
+      if (els.length === 0) return;
+      const left = Math.min(...els.map((el) => el.x));
+      const top = Math.min(...els.map((el) => el.y));
+      const right = Math.max(...els.map((el) => el.x + el.width));
+      const bottom = Math.max(...els.map((el) => el.y + el.height));
+      const group = clampPosition({ x: left + dx, y: top + dy, width: right - left, height: bottom - top });
+      const moveX = group.x - left;
+      const moveY = group.y - top;
+      if (moveX === 0 && moveY === 0) return;
+      patchElements(
+        els.map((el) => ({ id: el.id, patch: { x: el.x + moveX, y: el.y + moveY } })),
+        `nudge:${els.map((el) => el.id).join(",")}`
+      );
     },
-    [activeIndex, patchElement]
+    [selectedElements, patchElements]
   );
 
   // Shortcut elemen: panah (geser), Ctrl/⌘+D (duplikat), Ctrl/⌘+C / V
-  // (salin/tempel). Delete & Escape ditangani di pdf-canvas.tsx.
+  // (salin/tempel). Delete, Escape, Enter & Ctrl/⌘+A ada di pdf-canvas.tsx.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -532,29 +591,25 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
 
-      if (mod && key === "v" && clipboardRef.current) {
+      if (mod && key === "v" && clipboardRef.current.length > 0) {
         event.preventDefault();
-        insertCopy(clipboardRef.current);
         // Tempel berkali-kali = tiap salinan bergeser lagi dari yang terakhir.
-        const pasted = pagesRef.current[activeIndex]?.elements.at(-1);
-        if (pasted) clipboardRef.current = pasted;
+        clipboardRef.current = insertCopies(clipboardRef.current);
         return;
       }
 
-      if (!selectedId) return;
-      const selected = pagesRef.current[activeIndex]?.elements.find((el) => el.id === selectedId);
-      if (!selected) return;
+      if (selectedIds.length === 0) return;
 
       if (mod && key === "c") {
         // Jangan bajak Ctrl+C kalau admin sedang menyorot teks biasa.
         if (window.getSelection()?.toString()) return;
         event.preventDefault();
-        clipboardRef.current = structuredClone(selected);
+        clipboardRef.current = structuredClone(selectedElements());
         return;
       }
       if (mod && key === "d") {
         event.preventDefault();
-        insertCopy(selected);
+        duplicateSelected();
         return;
       }
 
@@ -568,12 +623,22 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       const delta = arrows[event.key];
       if (delta && !mod) {
         event.preventDefault();
-        nudgeElement(selectedId, delta[0], delta[1]);
+        nudgeSelected(delta[0], delta[1]);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeIndex, selectedId, insertCopy, nudgeElement]);
+  }, [selectedIds.length, insertCopies, selectedElements, duplicateSelected, nudgeSelected]);
+
+  // Rata & sebar: satu langkah undo per klik.
+  const alignSelected = useCallback(
+    (action: AlignAction) => patchElements(computeAlign(selectedElements(), action)),
+    [patchElements, selectedElements]
+  );
+  const distributeSelected = useCallback(
+    (axis: DistributeAxis) => patchElements(computeDistribute(selectedElements(), axis)),
+    [patchElements, selectedElements]
+  );
 
   // --- Layer (urutan tumpuk elemen) ---
   // Urutan tumpuk = urutan array `page.elements` itu sendiri (index
@@ -660,7 +725,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           i === activeIndex ? { ...page, elements: [...page.elements, element] } : page
         )
       );
-      setSelectedId(element.id);
+      setSelectedIds([element.id]);
     },
     [activeIndex, mutatePages]
   );
@@ -671,7 +736,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
     const newIndex = pagesRef.current.length;
     mutatePages((prev) => [...prev, createPage(templateId, prev.length)]);
     setActiveIndex(newIndex);
-    setSelectedId(null);
+    setSelectedIds([]);
   }, [templateId, mutatePages]);
 
   const duplicatePage = useCallback(
@@ -692,7 +757,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
         return [...prev.slice(0, index + 1), copy, ...prev.slice(index + 1)];
       });
       setActiveIndex(index + 1);
-      setSelectedId(null);
+      setSelectedIds([]);
     },
     [templateId, mutatePages]
   );
@@ -704,7 +769,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       mutatePages((prev) => prev.filter((_, i) => i !== index));
       // Jaga activeIndex tetap valid setelah halaman hilang.
       setActiveIndex((prev) => Math.max(0, prev >= index ? prev - 1 : prev));
-      setSelectedId(null);
+      setSelectedIds([]);
       // Tanpa dialog konfirmasi: hapus langsung + tawarkan Urungkan.
       // Dialog "Yakin?" yang muncul tiap kali cuma melatih orang menekan
       // OK tanpa membaca; tombol urungkan justru menolong saat salah tap.
@@ -920,6 +985,20 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           </button>
         ))}
 
+        <span className="mx-1 h-5 w-px shrink-0 bg-slate-200" aria-hidden />
+        {/* Untuk layar sentuh (tanpa tombol Shift): selama aktif, setiap
+            ketukan menambah/mengurangi elemen dari pilihan. */}
+        <button
+          type="button"
+          onClick={() => setMultiSelectMode((on) => !on)}
+          aria-pressed={multiSelectMode}
+          title="Pilih banyak elemen sekaligus (atau Shift+klik / tarik kotak di area kosong)"
+          className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:py-2.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 transition-colors hover:border-primary hover:text-primary aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+        >
+          <BoxSelect size={13} />
+          Pilih banyak
+        </button>
+
         <input
           ref={imageInputRef}
           type="file"
@@ -966,7 +1045,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
               activeIndex={activeIndex}
               onSelectPage={(index) => {
                 setActiveIndex(index);
-                setSelectedId(null);
+                setSelectedIds([]);
                 if (!isDocked) setTabletPanel("none");
               }}
               onAddPage={addPage}
@@ -989,10 +1068,17 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
             <PdfCanvas
               page={activePage}
               scale={zoom}
-              selectedId={selectedId}
-              onSelect={handleSelectElement}
-              onChangeElement={(id, box, gesture) => patchElement(id, box, `g:${gesture}`)}
-              onDeleteElement={deleteElement}
+              selectedIds={selectedIds}
+              onSelect={handleSelectElements}
+              onChangeElements={(updates, gesture) =>
+                patchElements(
+                  updates.map(({ id, box }) => ({ id, patch: box })),
+                  `g:${gesture}`
+                )
+              }
+              onDeleteSelected={deleteSelected}
+              multiSelectMode={multiSelectMode}
+              surfaceRef={canvasAreaRef}
               onChangeText={(id, content) => patchElement(id, { content })}
             />
           )}
@@ -1043,6 +1129,11 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
               onDuplicateElement={duplicateElement}
               onChangePage={patchActivePage}
               selectedId={selectedId}
+              selectionCount={selectedIds.length}
+              onAlign={alignSelected}
+              onDistribute={distributeSelected}
+              onDeleteSelection={deleteSelected}
+              onDuplicateSelection={duplicateSelected}
               onSelectElement={setSelectedId}
               onReorderElements={reorderElements}
               onMoveElement={moveElement}
@@ -1095,7 +1186,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
             activeIndex={activeIndex}
             onSelectPage={(index) => {
               setActiveIndex(index);
-              setSelectedId(null);
+              setSelectedIds([]);
               setMobileSheet("none");
             }}
             onAddPage={addPage}
@@ -1111,7 +1202,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           title="Properti"
           onClose={() => {
             setMobileSheet("none");
-            setSelectedId(null);
+            setSelectedIds([]);
           }}
         >
           <PdfInspector
@@ -1123,6 +1214,11 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
             onDuplicateElement={duplicateElement}
             onChangePage={patchActivePage}
             selectedId={selectedId}
+            selectionCount={selectedIds.length}
+            onAlign={alignSelected}
+            onDistribute={distributeSelected}
+            onDeleteSelection={deleteSelected}
+            onDuplicateSelection={duplicateSelected}
             onSelectElement={setSelectedId}
             onReorderElements={reorderElements}
             onMoveElement={moveElement}
