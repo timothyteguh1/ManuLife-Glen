@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, Calculator, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Calculator, Target, Menu, X } from 'lucide-react';
 import { ProfileMenu } from '@/components/shared/profile-menu';
 
 export default function AgentNavbar() {
@@ -14,6 +14,7 @@ export default function AgentNavbar() {
   const navLinks = [
     { name: 'Dashboard LMS', href: '/agent', icon: LayoutDashboard },
     { name: 'Kalkulator Premi', href: '/agent/calculator', icon: Calculator },
+    { name: 'Plan', href: '/agent/plan', icon: Target },
   ];
 
   return (

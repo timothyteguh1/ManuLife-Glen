@@ -5,15 +5,16 @@ import {
   ArrowLeft,
   CheckCircle2,
   Image as ImageIcon,
-  Laptop,
+  Layers,
   Loader2,
   Save,
+  Settings2,
   Square,
   Table as TableIcon,
   Type,
 } from "lucide-react";
 import type { PdfElement, PdfElementType, PdfTemplatePage } from "@/types";
-import { collectImageUrls, createElement, createPage } from "@/lib/pdfTemplate";
+import { collectImageUrls, createElement, createPage, PAGE_WIDTH } from "@/lib/pdfTemplate";
 import {
   deletePdfAsset,
   fetchTemplateWithPages,
@@ -23,6 +24,7 @@ import {
 import { PdfCanvas } from "./pdf-canvas";
 import { PdfInspector } from "./pdf-inspector";
 import { PdfPageStrip } from "./pdf-page-strip";
+import { PdfMobileSheet } from "./pdf-mobile-sheet";
 
 // ============================================================
 // Editor template PDF
@@ -57,6 +59,21 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.65);
 
+  // Mode HP: panel halaman & properti (permanen di tablet/desktop) jadi
+  // bottom sheet yang muncul cuma pas dibutuhkan — lihat blok render di
+  // bawah. `isPhone` dipakai buat mutuskan APAKAH nyeleksi elemen di
+  // kanvas otomatis buka sheet properti (di tablet/desktop nggak perlu,
+  // panelnya kan sudah selalu kelihatan).
+  const [mobileSheet, setMobileSheet] = useState<"none" | "pages" | "inspector">("none");
+  const [isPhone, setIsPhone] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsPhone(window.innerWidth < 640);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -81,6 +98,34 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       cancelled = true;
     };
   }, [templateId]);
+
+  // Zoom awal otomatis nyesuain lebar layar (sekali pas dibuka, bukan
+  // tiap resize — biar nggak "melawan" zoom manual yang udah dipilih
+  // admin pas lagi kerja) supaya di tablet/laptop kecil kanvas nggak
+  // kepotong/kesempit gara-gara default 65% kefiksasi buat layar besar.
+  // Lebar panel di sini HARUS cocok sama breakpoint Tailwind panel
+  // beneran (lg=1024px: PdfInspector w-56 vs w-64).
+  //
+  // KHUSUS HP (<640px): SENGAJA TIDAK ikut logika "cari zoom yang muat
+  // tanpa scroll" di bawah — kalau dipaksa muat, isinya (teks/gambar/
+  // tabel) jadi kekecilan dan susah dibaca/diedit. Mending kanvas
+  // di-scroll (sudah bisa, wrapper-nya overflow-auto) daripada semua
+  // konten ikut menyusut — jadi tetap pakai default 65% yang sama kayak
+  // tablet/desktop, bukan dihitung ulang.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.innerWidth < 640) return;
+
+    const isLarge = window.innerWidth >= 1024;
+    const pageStripWidth = 164;
+    const inspectorWidth = isLarge ? 256 : 224;
+    const canvasPadding = 64; // p-8 kiri+kanan
+    const safetyMargin = 32; // ruang buat scrollbar/napas visual
+    const available = window.innerWidth - pageStripWidth - inspectorWidth - canvasPadding - safetyMargin;
+
+    const bestFit = [...ZOOM_OPTIONS].reverse().find((z) => PAGE_WIDTH * z <= available);
+    if (bestFit) setZoom(bestFit);
+  }, []);
 
   // Peringatan sebelum menutup tab kalau masih ada perubahan tersimpan.
   useEffect(() => {
@@ -175,6 +220,17 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       setSelectedId(null);
     },
     [activeIndex, mutatePages, cleanupUnusedAsset]
+  );
+
+  // Nyeleksi elemen di kanvas — di HP juga langsung buka sheet properti
+  // (di tablet/desktop nggak perlu, panelnya kan sudah selalu kelihatan
+  // di samping kanvas).
+  const handleSelectElement = useCallback(
+    (id: string | null) => {
+      setSelectedId(id);
+      if (isPhone && id) setMobileSheet("inspector");
+    },
+    [isPhone]
   );
 
   const addElement = useCallback(
@@ -427,17 +483,18 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       )}
 
       {/* --- Toolbar tambah elemen --- */}
-      {/* Disembunyikan di mobile bareng kanvas — tombolnya nambah elemen
-          ke halaman yang aktif, percuma diklik kalau kanvasnya sendiri
-          nggak kelihatan (guard di bawah header). */}
-      <div className="hidden sm:flex items-center gap-1.5 px-4 py-2 border-b border-slate-200 bg-slate-50">
-        <span className="text-[11px] font-semibold text-slate-400 mr-1">Tambah:</span>
+      {/* SELALU tampil, termasuk di HP (dulu disembunyikan bareng kanvas
+          yang juga diblokir di HP — sekarang kanvasnya kelihatan di semua
+          ukuran layar, jadi toolbar-nya juga harus). overflow-x-auto
+          jaga-jaga kalau lebar layar lebih sempit dari total tombolnya. */}
+      <div className="flex items-center gap-1.5 px-4 py-2 border-b border-slate-200 bg-slate-50 overflow-x-auto">
+        <span className="text-[11px] font-semibold text-slate-400 mr-1 shrink-0">Tambah:</span>
         {TOOLS.map(({ type, label, icon: Icon }) => (
           <button
             key={type}
             type="button"
             onClick={() => addElement(type)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 transition-colors hover:border-primary hover:text-primary"
+            className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 transition-colors hover:border-primary hover:text-primary"
           >
             <Icon size={13} />
             {label}
@@ -455,7 +512,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           type="button"
           onClick={handleAddImage}
           disabled={isUploadingImage}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+          className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
         >
           {isUploadingImage ? (
             <Loader2 size={13} className="animate-spin" />
@@ -466,44 +523,38 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
         </button>
       </div>
 
-      {/* Kanvas 3-panel (halaman | kanvas | properti) butuh lebar layar
-          yang cukup lebar — di bawah breakpoint sm (640px) panelnya
-          numpuk/kepotong dan nggak kepakai. Batas 640px sengaja di
-          bawah lebar iPad manapun (Mini 744px ke atas) supaya admin
-          yang desain dari iPad tidak kena guard ini, cuma HP. */}
-      <div className="sm:hidden flex flex-col items-center justify-center gap-3 py-20 px-6 text-center">
-        <Laptop size={28} className="text-slate-300" />
-        <p className="text-sm font-medium text-slate-600">
-          Editor ini butuh layar lebih lebar
-        </p>
-        <p className="text-xs text-slate-400 max-w-xs">
-          Buka dari tablet (mode lanskap) atau laptop untuk menyusun halaman
-          template. Aman dilihat di HP, cuma belum bisa diedit di sini.
-        </p>
-      </div>
-
       {/* --- Area kerja: daftar halaman | kanvas | properti --- */}
-      <div className="hidden sm:flex" style={{ height: "70vh" }}>
-        <PdfPageStrip
-          pages={pages}
-          activeIndex={activeIndex}
-          onSelectPage={(index) => {
-            setActiveIndex(index);
-            setSelectedId(null);
-          }}
-          onAddPage={addPage}
-          onDuplicatePage={duplicatePage}
-          onDeletePage={deletePage}
-          onReorderPages={reorderPages}
-        />
+      {/* Kanvas SELALU kelihatan di semua ukuran layar (dulu diblokir
+          total di HP dengan pesan "pakai layar lebih lebar" — ditolak
+          eksplisit, harus beneran bisa diedit dari HP kayak Canva).
+          Panel halaman & properti yang di tablet/desktop nempel permanen
+          di samping kanvas (`hidden sm:block`) dipindah jadi bottom sheet
+          di HP (PdfMobileSheet), dibuka lewat tombol mengambang di bawah
+          kanvas — kanvasnya sendiri satu-satunya yang butuh ruang terus
+          menerus, panel kontrol cukup muncul pas dibutuhkan. */}
+      <div className="flex" style={{ height: "70vh" }}>
+        <div className="hidden sm:block">
+          <PdfPageStrip
+            pages={pages}
+            activeIndex={activeIndex}
+            onSelectPage={(index) => {
+              setActiveIndex(index);
+              setSelectedId(null);
+            }}
+            onAddPage={addPage}
+            onDuplicatePage={duplicatePage}
+            onDeletePage={deletePage}
+            onReorderPages={reorderPages}
+          />
+        </div>
 
-        <div className="flex-1 overflow-auto bg-slate-300 p-8 flex justify-center items-start">
+        <div className="flex-1 overflow-auto bg-slate-300 p-3 sm:p-8 flex justify-center items-start">
           {activePage && (
             <PdfCanvas
               page={activePage}
               scale={zoom}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={handleSelectElement}
               onChangeElement={(id, box) => patchElement(id, box)}
               onDeleteElement={deleteElement}
             />
@@ -511,7 +562,71 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
         </div>
 
         {activePage && (
+          <div className="hidden sm:block">
+            <PdfInspector
+              page={activePage}
+              element={selectedElement}
+              onChangeElement={patchElement}
+              onDeleteElement={deleteElement}
+              onChangePage={patchActivePage}
+              selectedId={selectedId}
+              onSelectElement={setSelectedId}
+              onReorderElements={reorderElements}
+              onMoveElement={moveElement}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* --- Tombol mengambang: buka sheet halaman/properti (HP saja) --- */}
+      <div className="sm:hidden flex items-center gap-2 px-4 py-2.5 border-t border-slate-200 bg-white">
+        <button
+          type="button"
+          onClick={() => setMobileSheet("pages")}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700"
+        >
+          <Layers size={14} />
+          Halaman {activeIndex + 1}/{pages.length}
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileSheet("inspector")}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700"
+        >
+          <Settings2 size={14} />
+          Properti
+        </button>
+      </div>
+
+      {mobileSheet === "pages" && (
+        <PdfMobileSheet title="Halaman" onClose={() => setMobileSheet("none")}>
+          <PdfPageStrip
+            variant="sheet"
+            pages={pages}
+            activeIndex={activeIndex}
+            onSelectPage={(index) => {
+              setActiveIndex(index);
+              setSelectedId(null);
+              setMobileSheet("none");
+            }}
+            onAddPage={addPage}
+            onDuplicatePage={duplicatePage}
+            onDeletePage={deletePage}
+            onReorderPages={reorderPages}
+          />
+        </PdfMobileSheet>
+      )}
+
+      {mobileSheet === "inspector" && activePage && (
+        <PdfMobileSheet
+          title="Properti"
+          onClose={() => {
+            setMobileSheet("none");
+            setSelectedId(null);
+          }}
+        >
           <PdfInspector
+            variant="sheet"
             page={activePage}
             element={selectedElement}
             onChangeElement={patchElement}
@@ -522,8 +637,8 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
             onReorderElements={reorderElements}
             onMoveElement={moveElement}
           />
-        )}
-      </div>
+        </PdfMobileSheet>
+      )}
     </div>
   );
 }

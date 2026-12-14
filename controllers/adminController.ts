@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
+import type { Prospect, ProspectWithAgent } from "@/types";
 
 // Menggunakan Service Role Key agar Admin bisa membuat user tanpa ter-logout
 const supabaseAdmin = createClient(
@@ -56,53 +57,69 @@ export async function getOverviewData() {
       .eq('role', 'agent');
     if (agentsError) throw agentsError;
 
-    // 2. Ambil semua riwayat perhitungan (sebagai representasi "Pertemuan/Meeting")
-    const { data: meetings, error: meetError } = await supabaseAdmin
-      .from('calculation_history')
-      .select('agent_id, created_at');
-    if (meetError) throw meetError;
+    // 2. Ambil semua riwayat perubahan status prospek (sumber "Pertemuan/
+    // Aktivitas" yang benar — dulu ini keliru dihitung dari calculation_history,
+    // riwayat kalkulasi premi, yang nggak ada hubungannya sama meeting beneran.
+    // prospect_status_history sendiri nggak simpan agent_id, jadi di-join ke
+    // prospects buat tahu ini histori milik agent yang mana.
+    const { data: historyRaw, error: historyErr } = await supabaseAdmin
+      .from('prospect_status_history')
+      .select('status, created_at, prospects(agent_id)');
+    if (historyErr) throw historyErr;
+
+    interface HistoryJoinRow {
+      status: string;
+      created_at: string;
+      prospects: { agent_id: string } | null;
+    }
+    const history = (historyRaw || []) as unknown as HistoryJoinRow[];
 
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
+    const isThisMonth = (dateStr: string) => {
+      const date = new Date(dateStr);
+      return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+    };
 
-    // Hitung Metrik Utama
+    // "Pertemuan" = prospek yang beneran sampai status Berhasil Presentasi
+    // (meeting yang benar-benar terjadi), bukan sekadar janji dibuat.
+    const meetings = history.filter((h) => h.status === 'berhasil_presentasi');
+
     const totalAgen = agents.length;
     const totalPertemuan = meetings.length;
-    
-    const pertemuanBulanIni = meetings.filter(m => {
-      const date = new Date(m.created_at);
-      return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-    }).length;
+    const pertemuanBulanIni = meetings.filter((m) => isThisMonth(m.created_at)).length;
 
-    const agenAktifBulanIni = new Set(meetings
-      .filter(m => {
-        const date = new Date(m.created_at);
-        return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-      })
-      .map(m => m.agent_id)
+    // "Aktif" = agent dengan perubahan status APAPUN bulan ini (janji baru,
+    // reschedule, presentasi, dst) — lebih luas dari sekadar yang presentasi.
+    const agenAktifBulanIni = new Set(
+      history
+        .filter((h) => isThisMonth(h.created_at) && h.prospects?.agent_id)
+        .map((h) => h.prospects!.agent_id)
     ).size;
 
-    // Hitung Grafik (12 Bulan di Tahun Ini)
+    // Hitung Grafik (12 Bulan di Tahun Ini) — total SEMUA perubahan status
+    // per bulan, representasi aktivitas pipeline keseluruhan.
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const monthlyCounts = new Array(12).fill(0);
-    
-    meetings.forEach(m => {
-      const date = new Date(m.created_at);
+
+    history.forEach((h) => {
+      const date = new Date(h.created_at);
       if (date.getFullYear() === currentYear) {
         monthlyCounts[date.getMonth()]++;
       }
     });
-    
-    const maxMtg = Math.max(...monthlyCounts, 1); // Hindari pembagian dengan 0
+
+    const maxAct = Math.max(...monthlyCounts, 1); // Hindari pembagian dengan 0
     const grafikPertemuan = monthlyCounts.map((count, index) => ({
       label: months[index],
-      persentase: Math.round((count / maxMtg) * 100)
+      persentase: Math.round((count / maxAct) * 100)
     }));
 
-    // Hitung Ranking Agen Top 5
+    // Hitung Ranking Agen Top 5 (jumlah Berhasil Presentasi)
     const agentMtgCounts: Record<string, number> = {};
-    meetings.forEach(m => {
-      if (m.agent_id) agentMtgCounts[m.agent_id] = (agentMtgCounts[m.agent_id] || 0) + 1;
+    meetings.forEach((m) => {
+      const agentId = m.prospects?.agent_id;
+      if (agentId) agentMtgCounts[agentId] = (agentMtgCounts[agentId] || 0) + 1;
     });
 
     const rankingAgen = agents
@@ -122,6 +139,34 @@ export async function getOverviewData() {
     };
   } catch (error: any) {
     return { success: false, message: error.message };
+  }
+}
+
+// ------------------------------------------------------------
+// Ambil semua prospek dari SEMUA agent (Tab Plan admin) — read-only,
+// admin cuma memantau progress pipeline tiap agent, bukan mengedit.
+// ------------------------------------------------------------
+export async function getAllProspects(): Promise<{ success: boolean; data?: ProspectWithAgent[]; message?: string }> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('prospects')
+      .select('*, profiles(full_name), insurance_products(name)')
+      .order('updated_at', { ascending: false });
+    if (error) throw error;
+
+    type ProspectRow = Prospect & {
+      profiles: { full_name: string | null } | null;
+      insurance_products: { name: string } | null;
+    };
+    const prospects: ProspectWithAgent[] = ((data || []) as unknown as ProspectRow[]).map((row) => {
+      const { profiles, insurance_products, ...prospect } = row;
+      return { ...prospect, agentName: profiles?.full_name || 'Tanpa Nama', productName: insurance_products?.name || null };
+    });
+
+    return { success: true, data: prospects };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal mengambil data prospek.';
+    return { success: false, message };
   }
 }
 

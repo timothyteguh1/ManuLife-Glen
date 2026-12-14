@@ -250,3 +250,66 @@ export interface PdfExportContext {
   result: PremiCalculatorResult | null;
   agentName: string;
 }
+
+// ============================================================
+// Tipe untuk fitur Plan / Aktivitas (pipeline prospek per agent)
+// ============================================================
+
+export type ProspectStatus =
+  | "buat_janji_temu"
+  | "reschedule_janji_temu"
+  | "berhasil_presentasi"
+  | "perlu_follow_up"
+  | "berhasil_closing"
+  | "batal";
+
+export const PROSPECT_STATUS_LABELS: Record<ProspectStatus, string> = {
+  buat_janji_temu: "Buat Janji Temu",
+  reschedule_janji_temu: "Reschedule Janji Temu",
+  berhasil_presentasi: "Berhasil Presentasi",
+  perlu_follow_up: "Perlu Follow Up",
+  berhasil_closing: "Berhasil Closing",
+  batal: "Batal",
+};
+
+export const PROSPECT_STATUS_ORDER: ProspectStatus[] = [
+  "buat_janji_temu",
+  "reschedule_janji_temu",
+  "berhasil_presentasi",
+  "perlu_follow_up",
+  "berhasil_closing",
+  "batal",
+];
+
+export interface Prospect {
+  id: string;
+  agent_id: string;
+  client_name: string;
+  client_contact: string | null;
+  product_id: string | null;
+  status: ProspectStatus;
+  appointment_date: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProspectStatusHistoryRow {
+  id: string;
+  prospect_id: string;
+  status: ProspectStatus;
+  appointment_date: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+// Dipakai halaman Plan agent: prospek + nama produk yang diminati (join)
+export interface ProspectWithProduct extends Prospect {
+  productName: string | null;
+}
+
+// Dipakai Tab Plan admin: gabungan prospek + nama agent pemiliknya + produk
+export interface ProspectWithAgent extends Prospect {
+  agentName: string;
+  productName: string | null;
+}

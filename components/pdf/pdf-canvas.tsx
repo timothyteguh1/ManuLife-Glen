@@ -110,7 +110,18 @@ interface DragState {
   startClientX: number;
   startClientY: number;
   origin: Box;
+  // Sudah lewat ambang batas geser (DRAG_THRESHOLD_PX) atau belum —
+  // dipakai buat bedain TAP (nggak pernah true) dari GESER beneran.
+  hasMoved: boolean;
 }
+
+// Di bawah jarak ini (piksel layar, bukan piksel dokumen — jadi konsisten
+// di semua level zoom), pointerdown+pointerup dianggap TAP, bukan geser.
+// Tanpa ini, sentuhan jari yang natural (selalu ada gerakan kecil biarpun
+// niatnya cuma "pilih elemen") langsung dianggap mulai menggeser, DAN di
+// HP itu bentrok sama sheet Properti yang coba muncul di saat bersamaan —
+// itu penyebab keluhan "flickering, baru kepencet setelah 4x tap".
+const DRAG_THRESHOLD_PX = 5;
 
 interface PdfCanvasProps {
   page: PdfTemplatePage;
@@ -155,9 +166,19 @@ export function PdfCanvas({
           width: element.width,
           height: element.height,
         },
+        hasMoved: false,
       };
       setIsDragging(true);
-      onSelect(element.id);
+
+      // Handle resize cuma pernah muncul kalau elemennya SUDAH terpilih
+      // (lihat {isSelected && HANDLES.map...} di bawah) — jadi nggak ada
+      // ambiguitas "tap buat pilih vs geser" buat mode ini, aman dipilih
+      // langsung. Mode "move" (badan elemen) SENGAJA belum manggil
+      // onSelect di sini — ditunda ke handlePointerMove/endDrag, lihat
+      // DRAG_THRESHOLD_PX di atas.
+      if (mode !== "move") {
+        onSelect(element.id);
+      }
     },
     [onSelect]
   );
@@ -167,10 +188,21 @@ export function PdfCanvas({
       const drag = dragRef.current;
       if (!drag) return;
 
+      const screenDx = event.clientX - drag.startClientX;
+      const screenDy = event.clientY - drag.startClientY;
+
+      if (!drag.hasMoved) {
+        if (Math.hypot(screenDx, screenDy) <= DRAG_THRESHOLD_PX) return; // masih dianggap tap
+        drag.hasMoved = true;
+        // Baru sekarang commit ke "ini beneran geser" — pilih elemennya
+        // SEBELUM posisi berubah, biar kotak seleksi langsung kelihatan.
+        onSelect(drag.elementId);
+      }
+
       // Bagi dengan scale: koordinat data selalu dalam ukuran cetak asli,
       // sedangkan pointer bergerak di ruang layar yang sudah di-zoom.
-      const dx = (event.clientX - drag.startClientX) / scale;
-      const dy = (event.clientY - drag.startClientY) / scale;
+      const dx = screenDx / scale;
+      const dy = screenDy / scale;
 
       const next =
         drag.mode === "move"
@@ -183,10 +215,26 @@ export function PdfCanvas({
 
       onChangeElement(drag.elementId, next);
     },
-    [scale, onChangeElement]
+    [scale, onChangeElement, onSelect]
   );
 
   const endDrag = useCallback(() => {
+    const drag = dragRef.current;
+    // Nggak pernah lewat ambang batas geser = TAP murni. Baru DI SINI
+    // (pointerup, bukan pointerdown) elemennya dipilih — supaya di HP,
+    // sheet Properti yang kebuka nggak "berantem" sama gesture geser
+    // yang (ternyata nggak jadi) mau dimulai bareng-bareng.
+    if (drag && drag.mode === "move" && !drag.hasMoved) {
+      onSelect(drag.elementId);
+    }
+    dragRef.current = null;
+    setIsDragging(false);
+  }, [onSelect]);
+
+  // Beda dari endDrag: pointercancel bukan tap yang disengaja (mis.
+  // browser membatalkan gesture buat scroll), jadi jangan ikut memilih
+  // elemen — cuma bersihkan state.
+  const cancelDrag = useCallback(() => {
     dragRef.current = null;
     setIsDragging(false);
   }, []);
@@ -239,7 +287,7 @@ export function PdfCanvas({
         className="absolute inset-0"
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerCancel={cancelDrag}
       >
         {page.elements.map((element) => {
           const isSelected = element.id === selectedId;
@@ -266,6 +314,10 @@ export function PdfCanvas({
             >
               {isSelected &&
                 HANDLES.map((handle) => (
+                  // Pembungkus 20x20 ini area SENTUH-nya, dot putih 10x10
+                  // di dalamnya cuma visualnya — dipisah supaya di tablet/HP
+                  // handle-nya nggak susah dijepret jari tapi tampilannya
+                  // tetap rapi/presisi buat mouse.
                   <div
                     key={handle.dir}
                     onPointerDown={(event) => beginDrag(event, element, handle.dir)}
@@ -273,19 +325,29 @@ export function PdfCanvas({
                       position: "absolute",
                       left: handle.left,
                       top: handle.top,
-                      width: 10,
-                      height: 10,
-                      marginLeft: -5,
-                      marginTop: -5,
-                      borderRadius: 2,
-                      backgroundColor: "#FFFFFF",
-                      border: "1.5px solid #4F46E5",
+                      width: 20,
+                      height: 20,
+                      marginLeft: -10,
+                      marginTop: -10,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
                       cursor: handle.cursor,
                       // Handle tidak ikut mengecil saat halaman di-zoom
                       // supaya tetap gampang ditarik.
                       touchAction: "none",
                     }}
-                  />
+                  >
+                    <div
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: 2,
+                        backgroundColor: "#FFFFFF",
+                        border: "1.5px solid #4F46E5",
+                      }}
+                    />
+                  </div>
                 ))}
             </div>
           );

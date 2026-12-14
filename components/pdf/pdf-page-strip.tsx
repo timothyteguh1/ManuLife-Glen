@@ -28,6 +28,10 @@ interface PdfPageStripProps {
   onDuplicatePage: (index: number) => void;
   onDeletePage: (index: number) => void;
   onReorderPages: (from: number, to: number) => void;
+  // "sidebar" (default): rel kiri permanen 164px di editor tablet/desktop.
+  // "sheet": dipakai di dalam PdfMobileSheet (mode HP) — full-width, tanpa
+  // lebar/border tetap. Thumbnail-nya sendiri (THUMB_WIDTH) tidak berubah.
+  variant?: "sidebar" | "sheet";
 }
 
 export function PdfPageStrip({
@@ -38,6 +42,7 @@ export function PdfPageStrip({
   onDuplicatePage,
   onDeletePage,
   onReorderPages,
+  variant = "sidebar",
 }: PdfPageStripProps) {
   const {
     setRowRef,
@@ -50,7 +55,13 @@ export function PdfPageStrip({
   } = usePointerReorder(onReorderPages);
 
   return (
-    <aside className="w-[164px] shrink-0 bg-slate-100 border-r border-slate-200 overflow-y-auto p-3 space-y-2">
+    <aside
+      className={
+        variant === "sheet"
+          ? "w-full bg-white space-y-2"
+          : "w-[164px] shrink-0 bg-slate-100 border-r border-slate-200 overflow-y-auto p-3 space-y-2"
+      }
+    >
       {pages.map((page, index) => {
         const isActive = index === activeIndex;
         const isDropTarget = overIndex === index && dragIndex !== index;

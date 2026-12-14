@@ -18,6 +18,11 @@ const eslintConfig = defineConfig([
     // WebGL/3D dan meledakkan jumlah masalah jadi puluhan ribu — bukan
     // hasil dari kode project, dan bikin `npm run lint` nggak kepakai.
     ".agents/**",
+    // Edge Function Deno terpisah (runtime Deno, bukan Node/Next.js) —
+    // import URL remote & global `Deno` bikin ESLint (dikonfigurasi buat
+    // Next.js) salah nge-flag semuanya. Dicek independen lewat `deno check`
+    // atau `supabase functions deploy`, bukan `npm run lint`.
+    "supabase/functions/**",
   ]),
 ]);
 
