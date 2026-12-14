@@ -151,7 +151,14 @@ interface PdfCanvasProps {
   onSelect: (id: string | null) => void;
   onChangeElement: (id: string, box: Box, gesture: number) => void;
   onDeleteElement: (id: string) => void;
+  // Edit isi teks langsung di kanvas (klik dua kali / ketuk dua kali).
+  onChangeText: (id: string, content: string) => void;
 }
+
+// Jeda maksimum antar dua ketukan supaya dianggap "ketuk dua kali".
+// Dideteksi sendiri (bukan event dblclick) karena dblclick tidak andal
+// di layar sentuh, apalagi dengan touch-action: none.
+const DOUBLE_TAP_MS = 350;
 
 export function PdfCanvas({
   page,
@@ -160,7 +167,15 @@ export function PdfCanvas({
   onSelect,
   onChangeElement,
   onDeleteElement,
+  onChangeText,
 }: PdfCanvasProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const lastTapRef = useRef<{ id: string; time: number } | null>(null);
+  // Elemen yang diedit dihapus / dipilih elemen lain = keluar mode edit.
+  const editingElement =
+    editingId && editingId === selectedId
+      ? page.elements.find((el) => el.id === editingId && el.type === "text") ?? null
+      : null;
   const dragRef = useRef<DragState | null>(null);
   const gestureCounterRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -251,10 +266,19 @@ export function PdfCanvas({
     // yang (ternyata nggak jadi) mau dimulai bareng-bareng.
     if (drag && drag.mode === "move" && !drag.hasMoved) {
       onSelect(drag.elementId);
+      const now = performance.now();
+      const last = lastTapRef.current;
+      if (last && last.id === drag.elementId && now - last.time < DOUBLE_TAP_MS) {
+        lastTapRef.current = null;
+        const tapped = page.elements.find((el) => el.id === drag.elementId);
+        if (tapped?.type === "text") setEditingId(tapped.id);
+      } else {
+        lastTapRef.current = { id: drag.elementId, time: now };
+      }
     }
     dragRef.current = null;
     setIsDragging(false);
-  }, [onSelect]);
+  }, [onSelect, page.elements]);
 
   // Beda dari endDrag: pointercancel bukan tap yang disengaja (mis.
   // browser membatalkan gesture buat scroll), jadi jangan ikut memilih
@@ -277,6 +301,15 @@ export function PdfCanvas({
         onSelect(null);
         return;
       }
+      // Enter pada teks terpilih = mulai edit langsung (seperti Canva/Figma).
+      if (event.key === "Enter" && selectedId) {
+        const selected = page.elements.find((el) => el.id === selectedId);
+        if (selected?.type === "text") {
+          event.preventDefault();
+          setEditingId(selectedId);
+          return;
+        }
+      }
       if ((event.key === "Delete" || event.key === "Backspace") && selectedId) {
         event.preventDefault();
         onDeleteElement(selectedId);
@@ -285,7 +318,7 @@ export function PdfCanvas({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedId, onSelect, onDeleteElement]);
+  }, [selectedId, onSelect, onDeleteElement, page.elements]);
 
   return (
     <div
@@ -294,7 +327,7 @@ export function PdfCanvas({
       // Klik di area kosong halaman = batal pilih.
       onPointerDown={() => onSelect(null)}
     >
-      <PdfPageView page={page} scale={scale} preview />
+      <PdfPageView page={page} scale={scale} preview hiddenElementId={editingElement?.id ?? null} />
 
       {/* Halaman kosong terlihat seperti kertas putih polos tanpa
           penanda — admin baru bisa mengira halamannya "tidak ada".
@@ -329,14 +362,21 @@ export function PdfCanvas({
           return (
             <div
               key={element.id}
-              onPointerDown={(event) => beginDrag(event, element, "move")}
+              onPointerDown={(event) => {
+                if (element.id === editingElement?.id) {
+                  // Klik di dalam kotak ketik = pindah kursor, bukan geser.
+                  event.stopPropagation();
+                  return;
+                }
+                beginDrag(event, element, "move");
+              }}
               style={{
                 position: "absolute",
                 left: element.x * scale,
                 top: element.y * scale,
                 width: element.width * scale,
                 height: element.height * scale,
-                cursor: isDragging ? "grabbing" : "grab",
+                cursor: element.id === editingElement?.id ? "text" : isDragging ? "grabbing" : "grab",
                 // Tanpa ini, menggeser elemen di layar sentuh akan
                 // ikut men-scroll halaman editor.
                 touchAction: "none",
@@ -347,7 +387,58 @@ export function PdfCanvas({
                 transition: isDragging ? undefined : "outline-color 120ms var(--ease-out)",
               }}
             >
+              {element.id === editingElement?.id && editingElement.type === "text" && (
+                // Kotak ketik digambar di ukuran CETAK lalu di-scale, persis
+                // seperti PdfPageView — jadi bungkus baris, ukuran huruf &
+                // spasi saat mengetik sama dengan hasil akhirnya.
+                <textarea
+                  autoFocus
+                  aria-label="Isi teks"
+                  value={editingElement.content}
+                  onChange={(event) => onChangeText(editingElement.id, event.target.value)}
+                  onFocus={(event) => {
+                    const end = event.currentTarget.value.length;
+                    event.currentTarget.setSelectionRange(end, end);
+                  }}
+                  onBlur={() => setEditingId(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      setEditingId(null);
+                    }
+                  }}
+                  spellCheck={false}
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    top: 0,
+                    width: editingElement.width,
+                    height: editingElement.height,
+                    transform: `scale(${scale})`,
+                    transformOrigin: "top left",
+                    margin: 0,
+                    padding: 0,
+                    border: "none",
+                    outline: "none",
+                    background: "transparent",
+                    resize: "none",
+                    overflow: "hidden",
+                    fontFamily: "inherit",
+                    fontSize: editingElement.fontSize,
+                    fontWeight: editingElement.fontWeight,
+                    fontStyle: editingElement.fontStyle,
+                    color: editingElement.color,
+                    textAlign: editingElement.align,
+                    lineHeight: editingElement.lineHeight,
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "break-word",
+                    cursor: "text",
+                    touchAction: "auto",
+                  }}
+                />
+              )}
               {isSelected &&
+                element.id !== editingElement?.id &&
                 visibleHandles.map((handle) => (
                   // Pembungkus ini area SENTUH-nya (20px mouse / 44px jari), dot putih
                   // di dalamnya cuma visualnya — dipisah supaya di tablet/HP

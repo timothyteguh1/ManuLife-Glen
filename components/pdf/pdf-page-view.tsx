@@ -36,9 +36,20 @@ interface PdfPageViewProps {
   // editor & thumbnail. Tidak mengubah data, murni visual.
   scale?: number;
   className?: string;
+  // Editor saja: elemen yang sedang diedit langsung di kanvas tidak
+  // digambar di sini (kotak ketiknya yang menggantikan), supaya teks
+  // tidak tampil dobel. Tidak pernah dipakai di halaman cetak.
+  hiddenElementId?: string | null;
 }
 
-export function PdfPageView({ page, ctx = null, preview = false, scale = 1, className }: PdfPageViewProps) {
+export function PdfPageView({
+  page,
+  ctx = null,
+  preview = false,
+  scale = 1,
+  className,
+  hiddenElementId = null,
+}: PdfPageViewProps) {
   return (
     // Pembungkus luar mengambil ruang layout sesuai ukuran TERSKALA,
     // supaya halaman yang di-zoom tidak menyisakan ruang kosong.
@@ -65,9 +76,11 @@ export function PdfPageView({ page, ctx = null, preview = false, scale = 1, clas
           WebkitPrintColorAdjust: "exact",
         } as CSSProperties}
       >
-        {page.elements.map((element) => (
-          <PdfElementView key={element.id} element={element} ctx={ctx} preview={preview} />
-        ))}
+        {page.elements.map((element) =>
+          element.id === hiddenElementId ? null : (
+            <PdfElementView key={element.id} element={element} ctx={ctx} preview={preview} />
+          )
+        )}
       </div>
     </div>
   );

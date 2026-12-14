@@ -993,6 +993,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
               onSelect={handleSelectElement}
               onChangeElement={(id, box, gesture) => patchElement(id, box, `g:${gesture}`)}
               onDeleteElement={deleteElement}
+              onChangeText={(id, content) => patchElement(id, { content })}
             />
           )}
         </div>
