@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portal One Vision
 
-## Getting Started
+Portal internal keagenan One Vision (OV Academy, agensi Manulife): pelatihan agen,
+alat penjualan & perekrutan, kalkulator premi dengan proposal PDF, dan pencatatan
+aktivitas prospek. Ada dua peran: **admin** (mengelola agen, materi, produk,
+template PDF) dan **agent** (belajar, menghitung premi, mencetak proposal).
 
-First, run the development server:
+## Menjalankan di komputer sendiri
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Node.js 20+.
+2. Buat `.env.local` (jangan di-commit):
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+   SUPABASE_SERVICE_ROLE_KEY=...        # hanya dipakai di server action admin
+   NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED=false   # true setelah provider Google disetel
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. `npm install` lalu `npm run dev` → <http://localhost:3000>.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Perintah lain: `npm run build` (cek build produksi), `npm run lint`.
 
-## Learn More
+## Struktur singkat
 
-To learn more about Next.js, take a look at the following resources:
+| Folder | Isi |
+|---|---|
+| `app/(auth)` | Halaman login & lupa password (kode OTP lewat email) |
+| `app/(admin)/admin` | Dashboard admin (satu halaman bertab) |
+| `app/(agent)/agent` | Beranda, Pelatihan Agen, Alat Penjualan, Alat Perekrutan, Kalkulator, Aktivitas, pembaca materi, halaman cetak proposal |
+| `app/auth/callback` | Penerima login Google (whitelist email terdaftar) |
+| `proxy.ts` | Penjaga rute (pengganti `middleware.ts` di Next 16) |
+| `controllers/` | Akses data. File `"use server"` = server action, selalu cek peran di dalamnya |
+| `components/` | UI per area: `admin/`, `agent/`, `pdf/` (editor template), `calculator/`, `ui/` |
+| `lib/` | Logika murni: kalkulasi premi, template PDF, kategori materi, klien Supabase |
+| `sql/` | Migrasi database — dijalankan manual di Supabase SQL Editor |
+| `supabase/functions/` | Edge Function pengingat janji temu (email H-1) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Dokumentasi lebih lanjut:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): alur auth, keamanan, editor PDF, cetak proposal
+- [docs/DATABASE.md](docs/DATABASE.md): tabel, kepemilikan data & RLS, urutan migrasi
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> Catatan untuk kontributor: ini Next.js 16 — beberapa API berbeda dari versi
+> sebelumnya. Baca `node_modules/next/dist/docs/` sebelum mengubah kode (lihat
+> `AGENTS.md`).
