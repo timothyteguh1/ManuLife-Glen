@@ -14,7 +14,7 @@ import { createServerClient } from "@supabase/ssr";
 // Sebelum file ini ada, semua action di controllers/adminController.ts
 // dan controllers/lmsAdminController.ts langsung jalan pakai service role
 // key (melewati RLS) tanpa memeriksa siapa pemanggilnya. Yang melindungi
-// cuma middleware — satu lapis, dan rapuh: begitu matcher berubah atau ada
+// cuma proxy.ts — satu lapis, dan rapuh: begitu matcher berubah atau ada
 // komponen admin yang kepakai di halaman agent, agent bisa menghapus akun.
 //
 // File ini SENGAJA bukan "use server": kalau iya, requireAdmin sendiri
@@ -24,7 +24,7 @@ export async function requireAdmin(): Promise<{ userId: string }> {
   const cookieStore = await cookies();
 
   // Klien yang membaca sesi dari cookie request — sesi yang sama yang
-  // dibaca middleware.ts. Pakai ANON key (bukan service role) supaya
+  // dibaca proxy.ts. Pakai ANON key (bukan service role) supaya
   // query profil di bawah tetap tunduk pada RLS milik user itu sendiri.
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,7 +41,7 @@ export async function requireAdmin(): Promise<{ userId: string }> {
           try {
             cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
           } catch {
-            // abaikan — middleware yang akan me-refresh sesi di request berikutnya
+            // abaikan — proxy yang akan me-refresh sesi di request berikutnya
           }
         },
       },

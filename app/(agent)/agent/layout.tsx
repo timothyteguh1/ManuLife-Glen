@@ -8,7 +8,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
 
   // Halaman cetak proposal dirender polos: navbar, padding, dan animasi
   // scale di bawah semuanya akan ikut tercetak dan merusak ukuran A4.
-  // Tetap berada di bawah /agent supaya proteksi login di middleware.ts
+  // Tetap berada di bawah /agent supaya proteksi login di proxy.ts
   // tetap berlaku.
   if (pathname?.startsWith("/agent/proposal/print")) {
     return <>{children}</>;

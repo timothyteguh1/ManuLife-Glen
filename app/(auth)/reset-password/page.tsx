@@ -12,7 +12,7 @@ import { AuthPasswordInput } from "@/components/ui/auth-password-input";
 // Lupa Password — langkah 2: set password baru
 // ============================================================
 // Diakses dari link di email (bukan navigasi biasa). SENGAJA tidak
-// diawasi middleware.ts (lihat catatan di config matcher-nya) — validasi
+// diawasi proxy.ts (lihat catatan di config matcher-nya) — validasi
 // "ini beneran link reset yang sah atau bukan" dilakukan di sini,
 // dengan mendengarkan event PASSWORD_RECOVERY dari Supabase, bukan
 // sekadar "ada sesi aktif" (sesi login normal juga punya sesi, tapi

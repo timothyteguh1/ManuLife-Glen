@@ -111,17 +111,21 @@ export function PdfPageStrip({
                 )}
               </span>
 
-              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+              {/* Di layar sentuh tidak ada hover — tombol selalu tampil dan
+                  dibesarkan jadi 44px (standar target jari). Jarak antar
+                  tombol diperlebar supaya Duplikat tidak kepencet Hapus. */}
+              <div className="flex items-center gap-0.5 pointer-coarse:gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity duration-150">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onDuplicatePage(index);
                   }}
-                  className="p-1 text-slate-400 hover:text-slate-700 transition-colors"
+                  aria-label="Duplikat halaman"
+                  className="p-1 pointer-coarse:size-11 pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
                   title="Duplikat halaman"
                 >
-                  <Copy size={11} />
+                  <Copy size={13} />
                 </button>
                 {/* Halaman terakhir tidak boleh dihapus — template tanpa
                     halaman bikin editor terbuka dalam keadaan kosong. */}
@@ -132,10 +136,11 @@ export function PdfPageStrip({
                       e.stopPropagation();
                       onDeletePage(index);
                     }}
-                    className="p-1 text-slate-400 hover:text-red-500 transition-colors"
+                    aria-label="Hapus halaman"
+                    className="p-1 pointer-coarse:size-11 pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:justify-center rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                     title="Hapus halaman"
                   >
-                    <Trash2 size={11} />
+                    <Trash2 size={13} />
                   </button>
                 )}
               </div>

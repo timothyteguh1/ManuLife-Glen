@@ -7,14 +7,16 @@ import {
   Image as ImageIcon,
   Layers,
   Loader2,
+  Redo2,
   Save,
   Settings2,
   Square,
   Table as TableIcon,
   Type,
+  Undo2,
 } from "lucide-react";
 import type { PdfElement, PdfElementType, PdfTemplatePage } from "@/types";
-import { collectImageUrls, createElement, createPage, PAGE_WIDTH } from "@/lib/pdfTemplate";
+import { collectImageUrls, createElement, createPage, PAGE_HEIGHT, PAGE_WIDTH } from "@/lib/pdfTemplate";
 import {
   deletePdfAsset,
   fetchTemplateWithPages,
@@ -34,7 +36,25 @@ import { PdfMobileSheet } from "./pdf-mobile-sheet";
 // saveTemplatePages). Menyimpan tiap kali elemen digeser akan
 // menghasilkan puluhan request per detik.
 
-const ZOOM_OPTIONS = [0.4, 0.5, 0.65, 0.8, 1];
+const ZOOM_OPTIONS = [0.25, 0.4, 0.5, 0.65, 0.8, 1, 1.25, 1.5];
+
+// "fit" = zoom dihitung ulang terus dari ukuran area kanvas (lebar DAN
+// tinggi), jadi ikut menyesuaikan saat jendela di-resize atau tablet
+// diputar. Begitu admin memilih angka manual, zoom dikunci di angka itu.
+type ZoomMode = "fit" | number;
+
+// --- Riwayat Undo/Redo ---
+// Satu snapshot = seluruh array halaman + halaman aktif. Murah karena
+// state imutabel: snapshot cuma menyimpan referensi, bukan salinan.
+interface HistorySnapshot {
+  pages: PdfTemplatePage[];
+  activeIndex: number;
+}
+const HISTORY_LIMIT = 100;
+// Perubahan berturut-turut dengan kunci yang sama dalam jendela waktu ini
+// digabung jadi SATU langkah undo (mis. mengetik teks di panel properti
+// huruf demi huruf, atau menggeser slider warna).
+const COALESCE_MS = 700;
 
 // "Gambar" sengaja tidak ikut di sini — tombolnya langsung membuka file
 // picker (lihat handleAddImage), bukan menambah elemen kosong dulu.
@@ -57,7 +77,34 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   const [pages, setPages] = useState<PdfTemplatePage[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(0.65);
+  // HP (<640px) mulai di 65% tetap, bukan "Pas layar" — lihat efek zoom di bawah.
+  // (Editor baru dirender setelah data dimuat di klien, jadi `window` aman.)
+  const [zoomMode, setZoomMode] = useState<ZoomMode>(() =>
+    typeof window !== "undefined" && window.innerWidth < 640 ? 0.65 : "fit"
+  );
+  const [fitZoom, setFitZoom] = useState(0.65);
+  const zoom = zoomMode === "fit" ? fitZoom : zoomMode;
+  const canvasAreaRef = useRef<HTMLDivElement>(null);
+
+  // Sumber kebenaran SINKRON untuk halaman. State `pages` dipakai untuk
+  // render; ref ini dipakai mutatePages supaya snapshot undo selalu
+  // diambil dari nilai terbaru, bukan dari closure yang basi.
+  const pagesRef = useRef<PdfTemplatePage[]>([]);
+  const activeIndexRef = useRef(0);
+  const pastRef = useRef<HistorySnapshot[]>([]);
+  const futureRef = useRef<HistorySnapshot[]>([]);
+  const lastMutationRef = useRef<{ key: string; at: number } | null>(null);
+  // Versi terakhir yang tersimpan di database — pembanding "belum disimpan"
+  // (undo sampai kembali ke versi ini = tidak dirty lagi) dan dasar
+  // pembersihan file gambar yatim saat Simpan.
+  const savedPagesRef = useRef<PdfTemplatePage[]>([]);
+  // Gambar yang diunggah selama sesi edit ini (bisa jadi yatim kalau
+  // elemennya dihapus sebelum disimpan).
+  const uploadedUrlsRef = useRef<Set<string>>(new Set());
+  // Jumlah langkah undo/redo — disalin dari ref ke state supaya tombol
+  // Urungkan/Ulangi ikut ter-render ulang saat riwayat berubah.
+  const [historyCounts, setHistoryCounts] = useState({ past: 0, future: 0 });
+  const [undoToast, setUndoToast] = useState<string | null>(null);
 
   // Mode HP: panel halaman & properti (permanen di tablet/desktop) jadi
   // bottom sheet yang muncul cuma pas dibutuhkan — lihat blok render di
@@ -91,7 +138,12 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       if (cancelled) return;
       // Template yang entah bagaimana tidak punya halaman tetap bisa
       // dibuka — langsung diberi satu halaman kosong.
-      setPages(data?.pages.length ? data.pages : [createPage(templateId, 0)]);
+      const initial = data?.pages.length ? data.pages : [createPage(templateId, 0)];
+      pagesRef.current = initial;
+      savedPagesRef.current = data?.pages.length ? data.pages : [];
+      pastRef.current = [];
+      futureRef.current = [];
+      setPages(initial);
       setIsLoading(false);
     })();
     return () => {
@@ -99,33 +151,33 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
     };
   }, [templateId]);
 
-  // Zoom awal otomatis nyesuain lebar layar (sekali pas dibuka, bukan
-  // tiap resize — biar nggak "melawan" zoom manual yang udah dipilih
-  // admin pas lagi kerja) supaya di tablet/laptop kecil kanvas nggak
-  // kepotong/kesempit gara-gara default 65% kefiksasi buat layar besar.
-  // Lebar panel di sini HARUS cocok sama breakpoint Tailwind panel
-  // beneran (lg=1024px: PdfInspector w-56 vs w-64).
+  // Zoom "Pas layar": hitung dari ukuran area kanvas yang SEBENARNYA
+  // (bukan tebak-tebakan lebar panel), pakai lebar DAN tinggi, dan ulangi
+  // tiap kali area itu berubah ukuran (resize jendela, rotasi tablet).
   //
-  // KHUSUS HP (<640px): SENGAJA TIDAK ikut logika "cari zoom yang muat
-  // tanpa scroll" di bawah — kalau dipaksa muat, isinya (teks/gambar/
-  // tabel) jadi kekecilan dan susah dibaca/diedit. Mending kanvas
-  // di-scroll (sudah bisa, wrapper-nya overflow-auto) daripada semua
-  // konten ikut menyusut — jadi tetap pakai default 65% yang sama kayak
-  // tablet/desktop, bukan dihitung ulang.
+  // KHUSUS HP (<640px): SENGAJA tetap 65% — kalau dipaksa muat satu
+  // halaman penuh, teks/tabel jadi terlalu kecil untuk diedit. Di HP
+  // kanvas cukup di-scroll.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.innerWidth < 640) return;
-
-    const isLarge = window.innerWidth >= 1024;
-    const pageStripWidth = 164;
-    const inspectorWidth = isLarge ? 256 : 224;
-    const canvasPadding = 64; // p-8 kiri+kanan
-    const safetyMargin = 32; // ruang buat scrollbar/napas visual
-    const available = window.innerWidth - pageStripWidth - inspectorWidth - canvasPadding - safetyMargin;
-
-    const bestFit = [...ZOOM_OPTIONS].reverse().find((z) => PAGE_WIDTH * z <= available);
-    if (bestFit) setZoom(bestFit);
-  }, []);
+    const area = canvasAreaRef.current;
+    if (!area) return;
+    const compute = () => {
+      const style = getComputedStyle(area);
+      const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const fit = Math.min(
+        (area.clientWidth - padX) / PAGE_WIDTH,
+        (area.clientHeight - padY) / PAGE_HEIGHT
+      );
+      // Dibulatkan ke bawah 2 desimal supaya tidak memicu scrollbar
+      // karena selisih sub-piksel.
+      setFitZoom(Math.max(0.15, Math.min(2, Math.floor(fit * 100) / 100)));
+    };
+    compute();
+    const observer = new ResizeObserver(compute);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [isLoading]);
 
   // Peringatan sebelum menutup tab kalau masih ada perubahan tersimpan.
   useEffect(() => {
@@ -143,83 +195,166 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
 
   // Semua perubahan halaman lewat satu pintu ini supaya penanda "belum
   // tersimpan" tidak pernah kelewat di-set.
+  //
+  // Undo/Redo juga bergantung pada pintu ini: sebelum perubahan diterapkan,
+  // keadaan lama disimpan ke riwayat. `coalesceKey` (opsional) menggabungkan
+  // perubahan beruntun sejenis jadi satu langkah undo:
+  //   - "g:<n>"   satu gesture geser/resize di kanvas — digabung selama
+  //               gesture itu berlangsung, berapa lama pun
+  //   - lainnya   digabung kalau jaraknya < COALESCE_MS (mis. mengetik)
   const mutatePages = useCallback(
-    (updater: (prev: PdfTemplatePage[]) => PdfTemplatePage[]) => {
-      setPages(updater);
-      setIsDirty(true);
+    (updater: (prev: PdfTemplatePage[]) => PdfTemplatePage[], coalesceKey?: string) => {
+      const prev = pagesRef.current;
+      const next = updater(prev);
+      if (next === prev) return;
+
+      const now = Date.now();
+      const last = lastMutationRef.current;
+      const coalesce =
+        !!coalesceKey &&
+        last?.key === coalesceKey &&
+        (coalesceKey.startsWith("g:") || now - last.at < COALESCE_MS);
+
+      if (!coalesce) {
+        pastRef.current = [
+          ...pastRef.current.slice(-(HISTORY_LIMIT - 1)),
+          { pages: prev, activeIndex: activeIndexRef.current },
+        ];
+        futureRef.current = [];
+      }
+      lastMutationRef.current = coalesceKey ? { key: coalesceKey, at: now } : null;
+
+      pagesRef.current = next;
+      setPages(next);
+      setIsDirty(next !== savedPagesRef.current);
       setMessage("");
+      setHistoryCounts({ past: pastRef.current.length, future: futureRef.current.length });
     },
     []
   );
 
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
+  const restoreSnapshot = useCallback((snapshot: HistorySnapshot) => {
+    pagesRef.current = snapshot.pages;
+    setPages(snapshot.pages);
+    const index = Math.min(snapshot.activeIndex, snapshot.pages.length - 1);
+    activeIndexRef.current = index;
+    setActiveIndex(index);
+    setSelectedId(null);
+    setIsDirty(snapshot.pages !== savedPagesRef.current);
+    setMessage("");
+    lastMutationRef.current = null;
+    setHistoryCounts({ past: pastRef.current.length, future: futureRef.current.length });
+  }, []);
+
+  const undo = useCallback(() => {
+    const snapshot = pastRef.current.at(-1);
+    if (!snapshot) return;
+    pastRef.current = pastRef.current.slice(0, -1);
+    futureRef.current = [
+      ...futureRef.current,
+      { pages: pagesRef.current, activeIndex: activeIndexRef.current },
+    ];
+    setUndoToast(null);
+    restoreSnapshot(snapshot);
+  }, [restoreSnapshot]);
+
+  const redo = useCallback(() => {
+    const snapshot = futureRef.current.at(-1);
+    if (!snapshot) return;
+    futureRef.current = futureRef.current.slice(0, -1);
+    pastRef.current = [
+      ...pastRef.current,
+      { pages: pagesRef.current, activeIndex: activeIndexRef.current },
+    ];
+    restoreSnapshot(snapshot);
+  }, [restoreSnapshot]);
+
+  const canUndo = historyCounts.past > 0;
+  const canRedo = historyCounts.future > 0;
+
+  // Ctrl/Cmd+Z = undo, Ctrl/Cmd+Shift+Z atau Ctrl+Y = redo. Diabaikan saat
+  // fokus di kolom ketik — di sana Ctrl+Z milik undo teks bawaan browser.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (!(event.metaKey || event.ctrlKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+      } else if ((key === "z" && event.shiftKey) || key === "y") {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [undo, redo]);
+
+  // Toast "Urungkan" setelah menghapus — hilang sendiri setelah 6 detik.
+  useEffect(() => {
+    if (!undoToast) return;
+    const timer = setTimeout(() => setUndoToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undoToast]);
+
   const patchActivePage = useCallback(
     (patch: Partial<PdfTemplatePage>) => {
-      mutatePages((prev) =>
-        prev.map((page, i) => (i === activeIndex ? { ...page, ...patch } : page))
+      mutatePages(
+        (prev) => prev.map((page, i) => (i === activeIndex ? { ...page, ...patch } : page)),
+        `page:${activeIndex}:${Object.keys(patch).sort().join(",")}`
       );
     },
     [activeIndex, mutatePages]
   );
 
-  // File storage hanya dihapus kalau BENAR-BENAR sudah tidak dipakai
-  // elemen manapun lagi di template ini — "Duplikat Halaman" bisa
-  // menyalin URL gambar yang sama ke halaman lain, jadi tidak boleh
-  // asal hapus begitu satu elemen diganti/dihapus. Kegagalan hapus
-  // storage sengaja tidak mengganggu alur edit (paling buruk file lama
-  // nyangkut yatim, admin masih bisa lanjut kerja).
-  const cleanupUnusedAsset = useCallback((url: string, nextPages: PdfTemplatePage[]) => {
-    if (!collectImageUrls(nextPages).includes(url)) {
-      deletePdfAsset(url).catch(() => {});
-    }
-  }, []);
+  // File gambar di storage TIDAK lagi dihapus saat elemen/halaman
+  // dihapus atau gambarnya diganti — karena sekarang ada Undo: kalau file
+  // langsung dihapus, undo akan memunculkan lagi elemen gambar yang
+  // filenya sudah hilang. Pembersihan dilakukan saat Simpan (handleSave),
+  // hanya untuk file yang tidak dipakai lagi di versi tersimpan MAUPUN di
+  // riwayat undo/redo.
 
   const patchElement = useCallback(
-    (id: string, patch: Partial<PdfElement>) => {
-      mutatePages((prev) => {
-        const next = prev.map((page, i) =>
-          i === activeIndex
-            ? {
-                ...page,
-                elements: page.elements.map((el) =>
-                  el.id === id ? ({ ...el, ...patch } as PdfElement) : el
-                ),
-              }
-            : page
-        );
-
-        // "url" in patch: berarti ini ganti gambar (Ganti Gambar di
-        // panel kanan), bukan sekadar geser/resize (drag hanya
-        // mengirim x/y/width/height, tidak pernah "url").
-        if ("url" in patch) {
-          const oldElement = prev[activeIndex]?.elements.find((el) => el.id === id);
-          const oldUrl = oldElement?.type === "image" ? oldElement.url : undefined;
-          const newUrl = (patch as { url?: string }).url;
-          if (oldUrl && oldUrl !== newUrl) cleanupUnusedAsset(oldUrl, next);
-        }
-
-        return next;
-      });
+    (id: string, patch: Partial<PdfElement>, coalesceKey?: string) => {
+      mutatePages(
+        (prev) =>
+          prev.map((page, i) =>
+            i === activeIndex
+              ? {
+                  ...page,
+                  elements: page.elements.map((el) =>
+                    el.id === id ? ({ ...el, ...patch } as PdfElement) : el
+                  ),
+                }
+              : page
+          ),
+        coalesceKey ?? `el:${id}:${Object.keys(patch).sort().join(",")}`
+      );
     },
-    [activeIndex, mutatePages, cleanupUnusedAsset]
+    [activeIndex, mutatePages]
   );
 
   const deleteElement = useCallback(
     (id: string) => {
-      mutatePages((prev) => {
-        const oldElement = prev[activeIndex]?.elements.find((el) => el.id === id);
-        const next = prev.map((page, i) =>
+      if (!pagesRef.current[activeIndex]?.elements.some((el) => el.id === id)) return;
+      mutatePages((prev) =>
+        prev.map((page, i) =>
           i === activeIndex
             ? { ...page, elements: page.elements.filter((el) => el.id !== id) }
             : page
-        );
-        if (oldElement?.type === "image" && oldElement.url) {
-          cleanupUnusedAsset(oldElement.url, next);
-        }
-        return next;
-      });
+        )
+      );
       setSelectedId(null);
+      setUndoToast("Elemen dihapus");
     },
-    [activeIndex, mutatePages, cleanupUnusedAsset]
+    [activeIndex, mutatePages]
   );
 
   // Nyeleksi elemen di kanvas — di HP juga langsung buka sheet properti
@@ -325,6 +460,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
         return;
       }
 
+      uploadedUrlsRef.current.add(res.url);
       const element = { ...createElement("image"), url: res.url } as PdfElement;
       mutatePages((prev) =>
         prev.map((page, i) =>
@@ -339,10 +475,11 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   // --- Halaman ---
 
   const addPage = useCallback(() => {
+    const newIndex = pagesRef.current.length;
     mutatePages((prev) => [...prev, createPage(templateId, prev.length)]);
-    setActiveIndex(pages.length);
+    setActiveIndex(newIndex);
     setSelectedId(null);
-  }, [templateId, pages.length, mutatePages]);
+  }, [templateId, mutatePages]);
 
   const duplicatePage = useCallback(
     (index: number) => {
@@ -369,17 +506,18 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
 
   const deletePage = useCallback(
     (index: number) => {
-      mutatePages((prev) => {
-        const removedUrls = collectImageUrls([prev[index]]);
-        const next = prev.filter((_, i) => i !== index);
-        removedUrls.forEach((url) => cleanupUnusedAsset(url, next));
-        return next;
-      });
+      // Halaman terakhir tidak boleh dihapus (template tanpa halaman).
+      if (pagesRef.current.length <= 1) return;
+      mutatePages((prev) => prev.filter((_, i) => i !== index));
       // Jaga activeIndex tetap valid setelah halaman hilang.
       setActiveIndex((prev) => Math.max(0, prev >= index ? prev - 1 : prev));
       setSelectedId(null);
+      // Tanpa dialog konfirmasi: hapus langsung + tawarkan Urungkan.
+      // Dialog "Yakin?" yang muncul tiap kali cuma melatih orang menekan
+      // OK tanpa membaca; tombol urungkan justru menolong saat salah tap.
+      setUndoToast(`Halaman ${index + 1} dihapus`);
     },
-    [mutatePages, cleanupUnusedAsset]
+    [mutatePages]
   );
 
   const reorderPages = useCallback(
@@ -398,14 +536,45 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   const handleSave = async () => {
     setIsSaving(true);
     setMessage("");
-    const res = await saveTemplatePages(templateId, pages);
+    const savingPages = pagesRef.current;
+    const res = await saveTemplatePages(templateId, savingPages);
     if (res.success) {
-      setIsDirty(false);
+      // Bersihkan file gambar yang sudah tidak dipakai: yang dulu ada di
+      // versi tersimpan atau diunggah di sesi ini, tapi tidak ada di
+      // versi yang baru disimpan DAN tidak ada di riwayat undo/redo
+      // (supaya undo tidak memunculkan gambar rusak).
+      const keep = new Set([
+        ...collectImageUrls(savingPages),
+        ...pastRef.current.flatMap((snap) => collectImageUrls(snap.pages)),
+        ...futureRef.current.flatMap((snap) => collectImageUrls(snap.pages)),
+      ]);
+      const candidates = new Set([
+        ...collectImageUrls(savedPagesRef.current),
+        ...uploadedUrlsRef.current,
+      ]);
+      candidates.forEach((url) => {
+        if (!keep.has(url)) {
+          deletePdfAsset(url).catch(() => {});
+          uploadedUrlsRef.current.delete(url);
+        }
+      });
+
       setMessage(res.message);
       // Muat ulang supaya id halaman di state jadi UUID asli dari
-      // database, bukan id sementara buatan klien.
+      // database — TAPI hanya kalau admin tidak mengedit apa-apa selama
+      // proses simpan. Dulu hasil muat ulang selalu menimpa state, jadi
+      // perubahan yang dibuat saat "Menyimpan..." hilang diam-diam.
       const fresh = await fetchTemplateWithPages(templateId);
-      if (fresh?.pages.length) setPages(fresh.pages);
+      if (pagesRef.current === savingPages) {
+        const nextPages = fresh?.pages.length ? fresh.pages : savingPages;
+        pagesRef.current = nextPages;
+        savedPagesRef.current = nextPages;
+        setPages(nextPages);
+        setIsDirty(false);
+      } else {
+        savedPagesRef.current = savingPages;
+        setIsDirty(true);
+      }
     } else {
       setMessage(res.message || "Gagal menyimpan.");
     }
@@ -423,8 +592,10 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   return (
     <div className="bg-white rounded-2xl shadow-border overflow-hidden">
       {/* --- Bar atas --- */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* flex-wrap: di HP grup kontrol (undo/redo/zoom/simpan) turun ke
+          baris kedua, bukan mendorong judul & tombol Simpan keluar layar. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 border-b border-slate-200">
+        <div className="flex items-center gap-3 min-w-0 max-w-full">
           <button
             type="button"
             onClick={onBack}
@@ -441,12 +612,39 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!canUndo}
+              aria-label="Urungkan"
+              title="Urungkan (Ctrl/⌘+Z)"
+              className="size-9 pointer-coarse:size-11 inline-flex items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent"
+            >
+              <Undo2 size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={redo}
+              disabled={!canRedo}
+              aria-label="Ulangi"
+              title="Ulangi (Ctrl/⌘+Shift+Z)"
+              className="size-9 pointer-coarse:size-11 inline-flex items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent"
+            >
+              <Redo2 size={16} />
+            </button>
+          </div>
+
           <select
-            value={zoom}
-            onChange={(e) => setZoom(Number(e.target.value))}
-            className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs tabular-nums"
+            value={zoomMode === "fit" ? "fit" : String(zoomMode)}
+            onChange={(e) =>
+              setZoomMode(e.target.value === "fit" ? "fit" : Number(e.target.value))
+            }
+            aria-label="Zoom"
+            className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 pointer-coarse:py-2.5 text-xs tabular-nums"
           >
+            <option value="fit">Pas layar ({Math.round(fitZoom * 100)}%)</option>
             {ZOOM_OPTIONS.map((value) => (
               <option key={value} value={value}>
                 {Math.round(value * 100)}%
@@ -548,14 +746,17 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           />
         </div>
 
-        <div className="flex-1 overflow-auto bg-slate-300 p-3 sm:p-8 flex justify-center items-start">
+        <div
+          ref={canvasAreaRef}
+          className="flex-1 min-w-0 overflow-auto bg-slate-300 p-3 sm:p-8 flex justify-center items-start"
+        >
           {activePage && (
             <PdfCanvas
               page={activePage}
               scale={zoom}
               selectedId={selectedId}
               onSelect={handleSelectElement}
-              onChangeElement={(id, box) => patchElement(id, box)}
+              onChangeElement={(id, box, gesture) => patchElement(id, box, `g:${gesture}`)}
               onDeleteElement={deleteElement}
             />
           )}
@@ -597,6 +798,22 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           Properti
         </button>
       </div>
+
+      {undoToast && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 pl-4 pr-2 py-2 rounded-xl bg-slate-900 text-white text-sm shadow-lg"
+        >
+          <span>{undoToast}</span>
+          <button
+            type="button"
+            onClick={undo}
+            className="min-h-9 pointer-coarse:min-h-11 px-3 rounded-lg font-semibold text-indigo-300 transition-colors hover:bg-white/10"
+          >
+            Urungkan
+          </button>
+        </div>
+      )}
 
       {mobileSheet === "pages" && (
         <PdfMobileSheet title="Halaman" onClose={() => setMobileSheet("none")}>

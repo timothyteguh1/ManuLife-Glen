@@ -113,6 +113,27 @@ interface DragState {
   // Sudah lewat ambang batas geser (DRAG_THRESHOLD_PX) atau belum —
   // dipakai buat bedain TAP (nggak pernah true) dari GESER beneran.
   hasMoved: boolean;
+  // Nomor unik per gesture. Editor memakainya untuk menggabungkan seluruh
+  // gerakan satu kali geser/resize jadi SATU langkah undo.
+  gesture: number;
+}
+
+// Area sentuh handle resize. 20px cukup untuk mouse, tapi untuk jari
+// standar minimum target sentuh adalah 44px (Apple HIG) — di bawah itu
+// handle di tablet hampir mustahil dijepret tanpa zoom.
+const HANDLE_HIT_FINE = 20;
+const HANDLE_HIT_COARSE = 44;
+
+function useCoarsePointer() {
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(pointer: coarse)");
+    const update = () => setCoarse(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return coarse;
 }
 
 // Di bawah jarak ini (piksel layar, bukan piksel dokumen — jadi konsisten
@@ -128,7 +149,7 @@ interface PdfCanvasProps {
   scale: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  onChangeElement: (id: string, box: Box) => void;
+  onChangeElement: (id: string, box: Box, gesture: number) => void;
   onDeleteElement: (id: string) => void;
 }
 
@@ -141,7 +162,10 @@ export function PdfCanvas({
   onDeleteElement,
 }: PdfCanvasProps) {
   const dragRef = useRef<DragState | null>(null);
+  const gestureCounterRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
+  const isCoarse = useCoarsePointer();
+  const handleHit = isCoarse ? HANDLE_HIT_COARSE : HANDLE_HIT_FINE;
 
   const beginDrag = useCallback(
     (event: React.PointerEvent, element: PdfElement, mode: DragState["mode"]) => {
@@ -167,6 +191,7 @@ export function PdfCanvas({
           height: element.height,
         },
         hasMoved: false,
+        gesture: ++gestureCounterRef.current,
       };
       setIsDragging(true);
 
@@ -213,7 +238,7 @@ export function PdfCanvas({
             })
           : resizeBox(drag.origin, drag.mode, dx, dy);
 
-      onChangeElement(drag.elementId, next);
+      onChangeElement(drag.elementId, next, drag.gesture);
     },
     [scale, onChangeElement, onSelect]
   );
@@ -291,6 +316,16 @@ export function PdfCanvas({
       >
         {page.elements.map((element) => {
           const isSelected = element.id === selectedId;
+          // Elemen kecil di layar: handle sisi (n/s/e/w) disembunyikan
+          // supaya area sentuh 44px tidak saling tumpuk & menutupi badan
+          // elemen. Handle sudut tetap ada, jadi tetap bisa di-resize.
+          const screenW = element.width * scale;
+          const screenH = element.height * scale;
+          const visibleHandles = HANDLES.filter(
+            (h) =>
+              h.dir.length === 2 ||
+              ((h.dir === "n" || h.dir === "s") ? screenW >= handleHit * 3 : screenH >= handleHit * 3)
+          );
           return (
             <div
               key={element.id}
@@ -313,8 +348,8 @@ export function PdfCanvas({
               }}
             >
               {isSelected &&
-                HANDLES.map((handle) => (
-                  // Pembungkus 20x20 ini area SENTUH-nya, dot putih 10x10
+                visibleHandles.map((handle) => (
+                  // Pembungkus ini area SENTUH-nya (20px mouse / 44px jari), dot putih
                   // di dalamnya cuma visualnya — dipisah supaya di tablet/HP
                   // handle-nya nggak susah dijepret jari tapi tampilannya
                   // tetap rapi/presisi buat mouse.
@@ -325,10 +360,12 @@ export function PdfCanvas({
                       position: "absolute",
                       left: handle.left,
                       top: handle.top,
-                      width: 20,
-                      height: 20,
-                      marginLeft: -10,
-                      marginTop: -10,
+                      width: handleHit,
+                      height: handleHit,
+                      marginLeft: -handleHit / 2,
+                      marginTop: -handleHit / 2,
+                      // Di atas badan elemen lain yang bertumpuk.
+                      zIndex: 1,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -340,8 +377,8 @@ export function PdfCanvas({
                   >
                     <div
                       style={{
-                        width: 10,
-                        height: 10,
+                        width: isCoarse ? 14 : 10,
+                        height: isCoarse ? 14 : 10,
                         borderRadius: 2,
                         backgroundColor: "#FFFFFF",
                         border: "1.5px solid #4F46E5",

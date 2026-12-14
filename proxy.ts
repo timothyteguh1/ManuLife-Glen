@@ -1,10 +1,13 @@
+// proxy.ts (dulu middleware.ts — konvensi itu deprecated di Next 16 dan
+// diganti nama jadi proxy; isinya sama). Proxy selalu runtime Node.js.
+
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // 1. Siapkan response dan ambil cookies
-  let response = NextResponse.next({
+  const response = NextResponse.next({
     request: {
       headers: request.headers,
     },
@@ -82,12 +85,12 @@ export const config = {
   //
   // '/reset-password' SENGAJA TIDAK dimasukkan ke matcher ini. Klik link
   // reset dari email membuat "sesi recovery" sementara di Supabase — kalau
-  // halaman itu diawasi middleware ini, aturan "user sudah login → usir ke
+  // halaman itu diawasi proxy ini, aturan "user sudah login → usir ke
   // dashboard" di atas bakal nendang user itu SEBELUM sempat ganti
   // password. Solusinya bukan nge-exception-in logic di atas (rawan salah
   // kalau nanti ada yang lupa), tapi biarkan halaman itu 100% di luar
-  // jangkauan middleware — validasi "ini beneran sesi recovery yang sah
+  // jangkauan proxy — validasi "ini beneran sesi recovery yang sah
   // atau bukan" dilakukan sendiri oleh halaman /reset-password (dengar
-  // event PASSWORD_RECOVERY dari Supabase client), bukan oleh middleware.
+  // event PASSWORD_RECOVERY dari Supabase client), bukan oleh proxy.
   matcher: ['/', '/admin/:path*', '/agent/:path*', '/login', '/forgot-password'],
 };
