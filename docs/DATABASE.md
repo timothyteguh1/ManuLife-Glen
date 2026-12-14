@@ -35,10 +35,16 @@ Storage bucket: `lms-materials` (materi), `pdf-assets` (gambar template),
 
 ## Hasil uji isolasi antar-agent (14 Des 2026)
 
-Dengan akun agent kedua (dibuat sementara), memakai anon key + token agent tsb:
+Agent kedua dibuat sementara lalu dihapus. Uji baca lewat API (anon key + token
+agent tsb); uji tulis lewat `sql/test_rls_cross_agent.sql`, yang membatalkan
+transaksinya sendiri sehingga tidak ada data berubah (diverifikasi: jumlah baris
+semua tabel sama sebelum & sesudah).
 
-| Uji | Hasil |
+| Serangan agent B terhadap data agent A | Hasil |
 |---|---|
-| Baca `prospects`, `prospect_status_history`, `calculation_history`, `agent_progress` milik agent lain | 0 baris ✅ |
-| Baca profil agent lain | kosong ✅ |
-| Agent mengubah `role` dirinya jadi admin | 403 ✅ (diuji 14 Des, setelah fix profiles) |
+| Baca prospek, riwayat prospek, riwayat kalkulasi, progres, profil | 0 baris ✅ |
+| Ubah/hapus prospek, hapus riwayat kalkulasi, ubah progres, ubah profil | 0 baris ✅ |
+| Insert prospek / riwayat kalkulasi / riwayat prospek atas nama A | Ditolak RLS ✅ |
+| RPC `update_prospect_status_with_history` pada prospek A | Ditolak ("bukan milik Anda") ✅ |
+| Ubah/hapus `training_modules`, `insurance_products`, `coi_rates`, `discount_bands`, `pdf_template_pages` | 0 baris ✅ |
+| Mengubah `role` dirinya jadi admin | Ditolak (permission denied) ✅ |
