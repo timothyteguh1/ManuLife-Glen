@@ -31,7 +31,7 @@ interface PdfPageStripProps {
   // "sidebar" (default): rel kiri permanen 164px di editor tablet/desktop.
   // "sheet": dipakai di dalam PdfMobileSheet (mode HP) — full-width, tanpa
   // lebar/border tetap. Thumbnail-nya sendiri (THUMB_WIDTH) tidak berubah.
-  variant?: "sidebar" | "sheet";
+  variant?: "sidebar" | "sheet" | "panel";
 }
 
 export function PdfPageStrip({
@@ -59,7 +59,9 @@ export function PdfPageStrip({
       className={
         variant === "sheet"
           ? "w-full bg-white space-y-2"
-          : "w-[164px] shrink-0 bg-slate-100 border-r border-slate-200 overflow-y-auto p-3 space-y-2"
+          : variant === "panel"
+            ? "w-full h-full bg-slate-100 overflow-y-auto p-3 space-y-2"
+            : "w-[164px] shrink-0 bg-slate-100 border-r border-slate-200 overflow-y-auto p-3 space-y-2"
       }
     >
       {pages.map((page, index) => {

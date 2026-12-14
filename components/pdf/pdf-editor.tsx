@@ -7,6 +7,10 @@ import {
   Image as ImageIcon,
   Layers,
   Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Redo2,
   Save,
   Settings2,
@@ -55,6 +59,36 @@ const HISTORY_LIMIT = 100;
 // digabung jadi SATU langkah undo (mis. mengetik teks di panel properti
 // huruf demi huruf, atau menggeser slider warna).
 const COALESCE_MS = 700;
+
+type Viewport = "phone" | "tablet" | "desktop";
+function readViewport(): Viewport {
+  if (typeof window === "undefined") return "desktop";
+  return window.innerWidth < 640 ? "phone" : window.innerWidth < 1024 ? "tablet" : "desktop";
+}
+
+interface PanelPrefs {
+  left: boolean;
+  right: boolean;
+  rightWidth: number;
+}
+const PANEL_PREFS_KEY = "pdf-editor-panels";
+const RIGHT_MIN = 224;
+const RIGHT_MAX = 440;
+const DEFAULT_PANEL_PREFS: PanelPrefs = { left: true, right: true, rightWidth: 256 };
+function readPanelPrefs(): PanelPrefs {
+  if (typeof window === "undefined") return DEFAULT_PANEL_PREFS;
+  try {
+    const saved = JSON.parse(localStorage.getItem(PANEL_PREFS_KEY) || "null");
+    if (!saved) return DEFAULT_PANEL_PREFS;
+    return {
+      left: saved.left !== false,
+      right: saved.right !== false,
+      rightWidth: Math.min(RIGHT_MAX, Math.max(RIGHT_MIN, Number(saved.rightWidth) || 256)),
+    };
+  } catch {
+    return DEFAULT_PANEL_PREFS;
+  }
+}
 
 // "Gambar" sengaja tidak ikut di sini — tombolnya langsung membuka file
 // picker (lihat handleAddImage), bukan menambah elemen kosong dulu.
@@ -112,13 +146,57 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   // kanvas otomatis buka sheet properti (di tablet/desktop nggak perlu,
   // panelnya kan sudah selalu kelihatan).
   const [mobileSheet, setMobileSheet] = useState<"none" | "pages" | "inspector">("none");
-  const [isPhone, setIsPhone] = useState(false);
+  const [viewport, setViewport] = useState<Viewport>(() => readViewport());
+  const isPhone = viewport === "phone";
+  // Desktop (>=1024px): panel menempel di samping kanvas. Tablet: panel
+  // jadi laci yang MENUTUPI kanvas saat dibuka dan tertutup lagi saat
+  // kanvas disentuh — dulu dua panel permanen memakan ±47% lebar iPad.
+  const isDocked = viewport === "desktop";
 
   useEffect(() => {
-    const check = () => setIsPhone(window.innerWidth < 640);
-    check();
+    const check = () => setViewport(readViewport());
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
+  }, []);
+
+  // --- Panel kiri (halaman) & kanan (properti): buka/tutup & lebar ---
+  // Preferensi desktop diingat di localStorage. Di tablet panel selalu
+  // mulai tertutup supaya kanvas dapat seluruh lebar layar.
+  const [panelPrefs, setPanelPrefs] = useState<PanelPrefs>(() => readPanelPrefs());
+  const [tabletPanel, setTabletPanel] = useState<"none" | "left" | "right">("none");
+  const leftOpen = isDocked ? panelPrefs.left : tabletPanel === "left";
+  const rightOpen = isDocked ? panelPrefs.right : tabletPanel === "right";
+
+  const updatePanelPrefs = useCallback((patch: Partial<PanelPrefs>) => {
+    setPanelPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(PANEL_PREFS_KEY, JSON.stringify(next));
+      } catch {
+        // mode privat / storage penuh — preferensi cukup berlaku sesi ini
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleLeft = () =>
+    isDocked ? updatePanelPrefs({ left: !panelPrefs.left }) : setTabletPanel((p) => (p === "left" ? "none" : "left"));
+  const toggleRight = () =>
+    isDocked ? updatePanelPrefs({ right: !panelPrefs.right }) : setTabletPanel((p) => (p === "right" ? "none" : "right"));
+
+  // Tarik garis pembatas untuk mengubah lebar panel properti (desktop).
+  const resizeRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const [liveRightWidth, setLiveRightWidth] = useState<number | null>(null);
+  const rightWidth = liveRightWidth ?? panelPrefs.rightWidth;
+
+  // Editor menutupi seluruh layar — halaman admin di belakangnya jangan
+  // ikut ter-scroll saat admin menggulir panel atau kanvas.
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
   }, []);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -583,14 +661,17 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-slate-400">
+      <div className="fixed inset-0 z-[60] flex items-center justify-center bg-white text-slate-400">
         <Loader2 className="animate-spin" size={22} />
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-border overflow-hidden">
+    // Layar penuh: editor keluar dari layout dashboard (navbar & judul
+    // "Dashboard Admin" dulu memakan ±200px tinggi yang paling dibutuhkan
+    // kanvas). Tombol kembali di kiri atas menutupnya.
+    <div className="fixed inset-0 z-[60] flex flex-col bg-white">
       {/* --- Bar atas --- */}
       {/* flex-wrap: di HP grup kontrol (undo/redo/zoom/simpan) turun ke
           baris kedua, bukan mendorong judul & tombol Simpan keluar layar. */}
@@ -604,6 +685,18 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           >
             <ArrowLeft size={17} />
           </button>
+          {!isPhone && (
+            <button
+              type="button"
+              onClick={toggleLeft}
+              aria-label={leftOpen ? "Ciutkan panel halaman" : "Buka panel halaman"}
+              aria-pressed={leftOpen}
+              title={leftOpen ? "Ciutkan panel halaman" : "Buka panel halaman"}
+              className="size-9 pointer-coarse:size-11 inline-flex items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100"
+            >
+              {leftOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+            </button>
+          )}
           <h3 className="font-bold text-sm truncate">{templateName}</h3>
           {isDirty && (
             <span className="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold">
@@ -651,6 +744,19 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
               </option>
             ))}
           </select>
+
+          {!isPhone && (
+            <button
+              type="button"
+              onClick={toggleRight}
+              aria-label={rightOpen ? "Ciutkan panel properti" : "Buka panel properti"}
+              aria-pressed={rightOpen}
+              title={rightOpen ? "Ciutkan panel properti" : "Buka panel properti"}
+              className="size-9 pointer-coarse:size-11 inline-flex items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100"
+            >
+              {rightOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+            </button>
+          )}
 
           <button
             type="button"
@@ -730,24 +836,38 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           di HP (PdfMobileSheet), dibuka lewat tombol mengambang di bawah
           kanvas — kanvasnya sendiri satu-satunya yang butuh ruang terus
           menerus, panel kontrol cukup muncul pas dibutuhkan. */}
-      <div className="flex" style={{ height: "70vh" }}>
-        <div className="hidden sm:block">
-          <PdfPageStrip
-            pages={pages}
-            activeIndex={activeIndex}
-            onSelectPage={(index) => {
-              setActiveIndex(index);
-              setSelectedId(null);
-            }}
-            onAddPage={addPage}
-            onDuplicatePage={duplicatePage}
-            onDeletePage={deletePage}
-            onReorderPages={reorderPages}
-          />
-        </div>
+      <div className="relative flex flex-1 min-h-0">
+        {!isPhone && leftOpen && (
+          <div
+            className={
+              isDocked
+                ? "shrink-0 w-[164px] border-r border-slate-200"
+                : "absolute inset-y-0 left-0 z-20 w-[164px] border-r border-slate-200 shadow-xl"
+            }
+          >
+            <PdfPageStrip
+              variant="panel"
+              pages={pages}
+              activeIndex={activeIndex}
+              onSelectPage={(index) => {
+                setActiveIndex(index);
+                setSelectedId(null);
+                if (!isDocked) setTabletPanel("none");
+              }}
+              onAddPage={addPage}
+              onDuplicatePage={duplicatePage}
+              onDeletePage={deletePage}
+              onReorderPages={reorderPages}
+            />
+          </div>
+        )}
 
         <div
           ref={canvasAreaRef}
+          // Tablet: menyentuh kanvas menutup laci panel yang sedang terbuka.
+          onPointerDown={() => {
+            if (!isDocked && tabletPanel !== "none") setTabletPanel("none");
+          }}
           className="flex-1 min-w-0 overflow-auto bg-slate-300 p-3 sm:p-8 flex justify-center items-start"
         >
           {activePage && (
@@ -762,9 +882,44 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           )}
         </div>
 
-        {activePage && (
-          <div className="hidden sm:block">
+        {!isPhone && rightOpen && activePage && (
+          <div
+            className={
+              isDocked
+                ? "relative shrink-0 border-l border-slate-200"
+                : "absolute inset-y-0 right-0 z-20 border-l border-slate-200 shadow-xl"
+            }
+            style={{ width: isDocked ? rightWidth : Math.min(rightWidth, 320) }}
+          >
+            {isDocked && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Ubah lebar panel properti"
+                title="Tarik untuk mengubah lebar panel"
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  (event.target as HTMLElement).setPointerCapture(event.pointerId);
+                  resizeRef.current = { startX: event.clientX, startWidth: rightWidth };
+                }}
+                onPointerMove={(event) => {
+                  const drag = resizeRef.current;
+                  if (!drag) return;
+                  const width = drag.startWidth + (drag.startX - event.clientX);
+                  setLiveRightWidth(Math.min(RIGHT_MAX, Math.max(RIGHT_MIN, width)));
+                }}
+                onPointerUp={() => {
+                  if (resizeRef.current && liveRightWidth !== null) {
+                    updatePanelPrefs({ rightWidth: liveRightWidth });
+                  }
+                  resizeRef.current = null;
+                  setLiveRightWidth(null);
+                }}
+                className="absolute inset-y-0 -left-1.5 z-10 w-3 cursor-col-resize touch-none transition-colors hover:bg-primary/20 active:bg-primary/30"
+              />
+            )}
             <PdfInspector
+              variant="panel"
               page={activePage}
               element={selectedElement}
               onChangeElement={patchElement}

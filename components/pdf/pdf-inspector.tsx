@@ -80,7 +80,7 @@ interface PdfInspectorProps {
   // "sidebar" (default): panel kanan permanen di editor tablet/desktop.
   // "sheet": dipakai di dalam PdfMobileSheet (mode HP) — isi/logic sama
   // persis, cuma pembungkus terluarnya full-width tanpa lebar/border tetap.
-  variant?: "sidebar" | "sheet";
+  variant?: "sidebar" | "sheet" | "panel";
 }
 
 export function PdfInspector({
@@ -130,7 +130,9 @@ export function PdfInspector({
       className={
         variant === "sheet"
           ? "w-full bg-white"
-          : "w-56 lg:w-64 shrink-0 bg-slate-50 border-l border-slate-200 overflow-y-auto"
+          : variant === "panel"
+            ? "w-full h-full bg-slate-50 overflow-y-auto"
+            : "w-56 lg:w-64 shrink-0 bg-slate-50 border-l border-slate-200 overflow-y-auto"
       }
     >
       {/* --- Properti halaman: selalu tampil, tidak tergantung seleksi --- */}
