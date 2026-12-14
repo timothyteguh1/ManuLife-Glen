@@ -163,7 +163,7 @@ export default function ForgotPasswordPage() {
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#6771e4] transition-colors mb-6"
+            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#6771e4] transition-colors mb-6"
           >
             <ArrowLeft size={14} />
             {phase === "email" ? "Kembali ke login" : "Kembali"}
@@ -172,21 +172,21 @@ export default function ForgotPasswordPage() {
 
         {phase === "email" && (
           <>
-            <h1 className="text-3xl font-extrabold text-gray-800 mb-2">Lupa Password</h1>
-            <p className="text-sm text-gray-500 mb-8">
+            <h1 className="text-3xl font-extrabold text-slate-800 mb-2">Lupa Password</h1>
+            <p className="text-sm text-slate-500 mb-8">
               Masukkan email akun kamu, kami kirimkan kode buat bikin password baru.
             </p>
 
             <form onSubmit={handleRequestCode} className="space-y-4">
               <div className="relative flex items-center">
-                <Mail className="absolute left-4 w-5 h-5 text-gray-400" />
+                <Mail className="absolute left-4 w-5 h-5 text-slate-400" />
                 <input
                   type="email"
                   placeholder="Email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
+                  className="w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
                 />
               </div>
 
@@ -223,9 +223,9 @@ export default function ForgotPasswordPage() {
             </motion.div>
           ) : (
             <>
-              <h1 className="text-3xl font-extrabold text-gray-800 mb-2">Masukkan Kode</h1>
-              <p className="text-sm text-gray-500 mb-8">
-                Kalau email <span className="font-semibold text-gray-700">{email}</span> terdaftar,
+              <h1 className="text-3xl font-extrabold text-slate-800 mb-2">Masukkan Kode</h1>
+              <p className="text-sm text-slate-500 mb-8">
+                Kalau email <span className="font-semibold text-slate-700">{email}</span> terdaftar,
                 kode reset sudah dikirim ke situ. Cek folder spam kalau belum masuk.
               </p>
 
@@ -238,7 +238,7 @@ export default function ForgotPasswordPage() {
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                   required
                   maxLength={12}
-                  className="w-full bg-[#f4f8f7] text-gray-800 text-center text-2xl font-bold tracking-[0.35em] rounded-full py-3.5 px-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
+                  className="w-full bg-[#f4f8f7] text-slate-800 text-center text-2xl font-bold tracking-[0.35em] rounded-full py-3.5 px-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
                 />
 
                 {errorMsg && (
@@ -259,8 +259,8 @@ export default function ForgotPasswordPage() {
 
         {phase === "reset" && (
           <>
-            <h1 className="text-3xl font-extrabold text-gray-800 mb-2">Password Baru</h1>
-            <p className="text-sm text-gray-500 mb-8">
+            <h1 className="text-3xl font-extrabold text-slate-800 mb-2">Password Baru</h1>
+            <p className="text-sm text-slate-500 mb-8">
               Kode terverifikasi. Sekarang masukkan password baru buat akun kamu.
             </p>
 
@@ -298,8 +298,8 @@ export default function ForgotPasswordPage() {
             <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
               <CheckCircle2 className="text-emerald-600" size={28} />
             </div>
-            <h1 className="text-xl font-extrabold text-gray-800">Password Berhasil Diubah!</h1>
-            <p className="text-sm text-gray-500">Mengarahkan ke halaman login...</p>
+            <h1 className="text-xl font-extrabold text-slate-800">Password Berhasil Diubah!</h1>
+            <p className="text-sm text-slate-500">Mengarahkan ke halaman login...</p>
           </motion.div>
         )}
       </motion.div>

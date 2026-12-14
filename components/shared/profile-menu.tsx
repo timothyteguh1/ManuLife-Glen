@@ -124,18 +124,18 @@ export function ProfileMenu() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
-            className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-gray-200 shadow-lg z-50 overflow-hidden py-1.5 origin-top-right"
+            className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-slate-200 shadow-lg z-50 overflow-hidden py-1.5 origin-top-right"
           >
-            <div className="px-3.5 py-2.5 border-b border-gray-100">
-              <p className="text-sm font-semibold text-gray-900 truncate">{profile?.full_name || "Pengguna"}</p>
-              <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
+            <div className="px-3.5 py-2.5 border-b border-slate-100">
+              <p className="text-sm font-semibold text-slate-900 truncate">{profile?.full_name || "Pengguna"}</p>
+              <p className="text-xs text-slate-500 truncate">{profile?.email}</p>
             </div>
             <motion.button
               whileHover={{ backgroundColor: "rgba(0,0,0,0.03)" }}
               onClick={() => { setIsProfileModalOpen(true); setIsOpen(false); }}
-              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-gray-700 transition-colors"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-slate-700 transition-colors"
             >
-              <User size={15} className="text-gray-400" /> Profil Saya
+              <User size={15} className="text-slate-400" /> Profil Saya
             </motion.button>
             <motion.button
               whileHover={{ backgroundColor: "rgba(239,68,68,0.06)" }}
@@ -256,9 +256,9 @@ function ProfileModal({
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-md p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden my-auto max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
-          <h3 className="text-base font-bold text-gray-900">Profil Saya</h3>
-          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 shrink-0">
+          <h3 className="text-base font-bold text-slate-900">Profil Saya</h3>
+          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
             <X size={18} />
           </button>
         </div>
@@ -285,15 +285,15 @@ function ProfileModal({
               onChange={handleAvatarChange}
             />
           </div>
-          <p className="text-xs text-gray-400">JPG/PNG/WebP, maks 5MB</p>
+          <p className="text-xs text-slate-400">JPG/PNG/WebP, maks 5MB</p>
         </div>
 
         {/* Tabs */}
-        <div className="flex px-5 sm:px-6 gap-1 border-b border-gray-100">
+        <div className="flex px-5 sm:px-6 gap-1 border-b border-slate-100">
           <button
             onClick={() => setTab("info")}
             className={`px-3 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-              tab === "info" ? "border-gray-900 text-gray-900" : "border-transparent text-gray-400"
+              tab === "info" ? "border-slate-900 text-slate-900" : "border-transparent text-slate-400"
             }`}
           >
             Info Profil
@@ -301,7 +301,7 @@ function ProfileModal({
           <button
             onClick={() => setTab("password")}
             className={`px-3 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-              tab === "password" ? "border-gray-900 text-gray-900" : "border-transparent text-gray-400"
+              tab === "password" ? "border-slate-900 text-slate-900" : "border-transparent text-slate-400"
             }`}
           >
             Ubah Password
@@ -312,32 +312,32 @@ function ProfileModal({
           {tab === "info" ? (
             <form onSubmit={handleSaveInfo} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Nama Lengkap</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Tim / Kelompok</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tim / Kelompok</label>
                 <input
                   type="text"
                   value={agencyTeam}
                   onChange={(e) => setAgencyTeam(e.target.value)}
                   placeholder="Cth: Tim Surabaya Timur"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Email</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Email</label>
                 <input
                   type="email"
                   disabled
                   value={profile.email}
-                  className="w-full bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-400 cursor-not-allowed"
+                  className="w-full bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-400 cursor-not-allowed"
                 />
               </div>
               {infoMsg.text && (
@@ -356,7 +356,7 @@ function ProfileModal({
           ) : (
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Password Baru</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Password Baru</label>
                 <PasswordInput value={newPassword} onChange={setNewPassword} />
               </div>
               {passwordMsg.text && (

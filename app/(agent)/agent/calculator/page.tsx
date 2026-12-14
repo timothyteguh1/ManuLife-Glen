@@ -193,7 +193,7 @@ export default function CalculatorPage() {
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="bg-white dark:bg-zinc-900 rounded-2xl p-6 md:p-8 shadow-border"
+        className="bg-white dark:bg-slate-900 rounded-2xl p-6 md:p-8 shadow-border"
       >
         <div className="flex items-center gap-3 mb-1">
           <Calculator className="text-primary" size={26} />
@@ -211,7 +211,7 @@ export default function CalculatorPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, delay: 0.05 }}
         onSubmit={handleSubmit}
-        className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-border space-y-4"
+        className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-border space-y-4"
       >
         {products.length > 1 && (
           <div className="space-y-1.5">
@@ -219,7 +219,7 @@ export default function CalculatorPage() {
             <select
               value={selectedProductId}
               onChange={(e) => setSelectedProductId(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-zinc-800 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
@@ -267,9 +267,9 @@ export default function CalculatorPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="bg-white dark:bg-zinc-900 rounded-2xl shadow-border overflow-hidden"
+            className="bg-white dark:bg-slate-900 rounded-2xl shadow-border overflow-hidden"
           >
-            <div className="px-5 py-4 bg-slate-50 dark:bg-zinc-800 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-slate-50 dark:bg-slate-800 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-sm sm:text-base">Perbandingan Plan A, B, C</h3>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
@@ -347,13 +347,13 @@ export default function CalculatorPage() {
               <table className="w-full text-sm min-w-[760px] border-separate border-spacing-0 tabular-nums">
                 <thead>
                   <tr className="text-left text-xs">
-                    <th className="px-5 py-3 font-semibold sticky left-0 bg-slate-100 dark:bg-zinc-800 border-b border-border z-10">MP</th>
+                    <th className="px-5 py-3 font-semibold sticky left-0 bg-slate-100 dark:bg-slate-800 border-b border-border z-10">MP</th>
                     <th className="px-4 py-3 font-bold text-center text-white bg-blue-600" colSpan={2}>Plan A</th>
                     <th className="px-4 py-3 font-bold text-center text-white bg-violet-600" colSpan={2}>Plan B</th>
                     <th className="px-4 py-3 font-bold text-center text-white bg-emerald-600" colSpan={2}>Plan C</th>
                   </tr>
                   <tr className="text-left text-[11px]">
-                    <th className="px-5 py-2 sticky left-0 bg-slate-100 dark:bg-zinc-800 border-b border-border z-10"></th>
+                    <th className="px-5 py-2 sticky left-0 bg-slate-100 dark:bg-slate-800 border-b border-border z-10"></th>
                     <th className="px-4 py-2 font-bold text-blue-800 bg-blue-100 dark:bg-blue-950/40 border-b border-l border-blue-200 dark:border-blue-900/40">Bruto</th>
                     <th className="px-4 py-2 font-bold text-blue-800 bg-blue-100 dark:bg-blue-950/40 border-b border-r border-blue-200 dark:border-blue-900/40">Netto</th>
                     <th className="px-4 py-2 font-bold text-violet-800 bg-violet-100 dark:bg-violet-950/40 border-b border-l border-violet-200 dark:border-violet-900/40">Bruto</th>
@@ -383,7 +383,7 @@ export default function CalculatorPage() {
 
                     return (
                       <tr key={mp} className="transition-colors">
-                        <td className="px-5 py-3.5 font-bold sticky left-0 bg-slate-50 dark:bg-zinc-800 border-b border-border z-10">{mp} Thn</td>
+                        <td className="px-5 py-3.5 font-bold sticky left-0 bg-slate-50 dark:bg-slate-800 border-b border-border z-10">{mp} Thn</td>
                         <td className="px-4 py-3.5 bg-blue-50/50 dark:bg-blue-950/10 border-b border-l border-blue-100 dark:border-blue-900/20">{cell(a, "premiBruto")}</td>
                         <td className="px-4 py-3.5 font-semibold bg-blue-50/50 dark:bg-blue-950/10 border-b border-r border-blue-100 dark:border-blue-900/20">{cell(a, "premiNetto")}</td>
                         <td className="px-4 py-3.5 bg-violet-50/50 dark:bg-violet-950/10 border-b border-l border-violet-100 dark:border-violet-900/20">{cell(b, "premiBruto")}</td>
@@ -405,9 +405,9 @@ export default function CalculatorPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-white dark:bg-zinc-900 rounded-2xl shadow-border overflow-hidden"
+        className="bg-white dark:bg-slate-900 rounded-2xl shadow-border overflow-hidden"
       >
-        <div className="px-5 py-4 bg-slate-50 dark:bg-zinc-800 border-b border-border flex items-center gap-2">
+        <div className="px-5 py-4 bg-slate-50 dark:bg-slate-800 border-b border-border flex items-center gap-2">
           <History size={18} className="text-muted-foreground" />
           <h3 className="font-bold text-sm sm:text-base">Riwayat Perhitungan Saya</h3>
         </div>

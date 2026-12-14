@@ -98,7 +98,7 @@ export default function AgentDashboard() {
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-        className="bg-white dark:bg-zinc-900 rounded-2xl p-6 md:p-8 shadow-border flex flex-col md:flex-row items-center justify-between gap-6"
+        className="bg-white dark:bg-slate-900 rounded-2xl p-6 md:p-8 shadow-border flex flex-col md:flex-row items-center justify-between gap-6"
       >
         <div className="space-y-2 text-center md:text-left w-full md:w-1/2">
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{firstName ? `Halo, ${firstName}!` : 'Halo!'} 👋</h1>
@@ -107,7 +107,7 @@ export default function AgentDashboard() {
           </p>
         </div>
 
-        <div className="w-full md:w-5/12 bg-slate-50 dark:bg-zinc-800/50 rounded-xl p-5 border border-border">
+        <div className="w-full md:w-5/12 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-5 border border-border">
           <div className="flex justify-between items-end mb-3">
             <div className="flex items-center gap-2">
               <Trophy className="text-amber-500" size={20} />
@@ -122,7 +122,7 @@ export default function AgentDashboard() {
               {progressPercent}%
             </motion.span>
           </div>
-          <div className="h-3 w-full bg-slate-200 dark:bg-zinc-700 rounded-full overflow-hidden">
+          <div className="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
             {/* scaleX, bukan width — width memicu reflow tiap frame,
                 scaleX cuma compositor (GPU), hasil visualnya identik. */}
             <motion.div

@@ -11,7 +11,7 @@ export default function AdminLayout({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-slate-50 flex">
       {/* 
         Nanti kita akan menaruh Sidebar (Menu Samping) di sini 
         Contoh: <AdminSidebar />

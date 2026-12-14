@@ -50,20 +50,20 @@ export function AuthPasswordInput({
   return (
     <div className="w-full space-y-2.5">
       <div className="relative flex items-center">
-        <Lock className="absolute left-4 w-5 h-5 text-gray-400" />
+        <Lock className="absolute left-4 w-5 h-5 text-slate-400" />
         <input
           type={isVisible ? "text" : "password"}
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required
-          className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-12 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
+          className="w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-12 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
         />
         <button
           type="button"
           onClick={() => setIsVisible((v) => !v)}
           aria-label={isVisible ? "Sembunyikan password" : "Tampilkan password"}
-          className="absolute right-4 text-gray-400 hover:text-gray-600 transition-colors"
+          className="absolute right-4 text-slate-400 hover:text-slate-600 transition-colors"
         >
           {isVisible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
@@ -73,13 +73,13 @@ export function AuthPasswordInput({
         <div className="px-2">
           <div className="flex gap-1.5 w-full justify-between">
             <span
-              className={`h-1.5 rounded-full w-full transition-colors ${strength.score >= 1 ? "bg-red-400" : "bg-gray-200"}`}
+              className={`h-1.5 rounded-full w-full transition-colors ${strength.score >= 1 ? "bg-red-400" : "bg-slate-200"}`}
             />
             <span
-              className={`h-1.5 rounded-full w-full transition-colors ${strength.score >= 2 ? "bg-orange-400" : "bg-gray-200"}`}
+              className={`h-1.5 rounded-full w-full transition-colors ${strength.score >= 2 ? "bg-orange-400" : "bg-slate-200"}`}
             />
             <span
-              className={`h-1.5 rounded-full w-full transition-colors ${strength.score >= 3 ? "bg-emerald-500" : "bg-gray-200"}`}
+              className={`h-1.5 rounded-full w-full transition-colors ${strength.score >= 3 ? "bg-emerald-500" : "bg-slate-200"}`}
             />
           </div>
           <ul className="mt-2 space-y-1">
@@ -88,9 +88,9 @@ export function AuthPasswordInput({
                 {req.met ? (
                   <Check size={13} className="text-emerald-500 shrink-0" />
                 ) : (
-                  <X size={13} className="text-gray-400 shrink-0" />
+                  <X size={13} className="text-slate-400 shrink-0" />
                 )}
-                <span className={`text-xs ${req.met ? "text-emerald-600" : "text-gray-500"}`}>{req.text}</span>
+                <span className={`text-xs ${req.met ? "text-emerald-600" : "text-slate-500"}`}>{req.text}</span>
               </li>
             ))}
           </ul>

@@ -215,8 +215,8 @@ export default function PlanPage() {
             transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
             className="overflow-hidden"
           >
-            <form onSubmit={handleCreate} className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 shadow-border space-y-5">
-              <div className="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-zinc-800">
+            <form onSubmit={handleCreate} className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-border space-y-5">
+              <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div className="p-2.5 bg-primary/10 text-primary rounded-xl shrink-0">
                   <Target className="w-5 h-5" strokeWidth={2} />
                 </div>
@@ -233,7 +233,7 @@ export default function PlanPage() {
                     required
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                     placeholder="Nama calon nasabah"
                   />
                 </div>
@@ -242,7 +242,7 @@ export default function PlanPage() {
                   <input
                     value={clientContact}
                     onChange={(e) => setClientContact(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                     placeholder="No. HP / email"
                   />
                 </div>
@@ -251,7 +251,7 @@ export default function PlanPage() {
                   <select
                     value={productId}
                     onChange={(e) => setProductId(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                   >
                     <option value="">Belum ditentukan</option>
                     {/* Produk nonaktif tidak ditawarkan untuk prospek baru —
@@ -273,7 +273,7 @@ export default function PlanPage() {
                     type="date"
                     value={appointmentDate}
                     onChange={(e) => setAppointmentDate(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                   />
                 </div>
               </div>
@@ -283,7 +283,7 @@ export default function PlanPage() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
-                  className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none resize-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none resize-none"
                   placeholder="Catatan tambahan..."
                 />
               </div>
@@ -319,19 +319,19 @@ export default function PlanPage() {
       {prospects.length > 0 && (
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama klien..."
-              className="w-full bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-full pl-10 pr-4 py-2.5 text-sm shadow-border focus:ring-2 focus:ring-primary outline-none"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full pl-10 pr-4 py-2.5 text-sm shadow-border focus:ring-2 focus:ring-primary outline-none"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as ProspectStatus | "all")}
-            className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-full px-4 py-2.5 text-sm shadow-border focus:ring-2 focus:ring-primary outline-none"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full px-4 py-2.5 text-sm shadow-border focus:ring-2 focus:ring-primary outline-none"
           >
             <option value="all">Semua Status</option>
             {PROSPECT_STATUS_ORDER.map((s) => (
@@ -342,15 +342,15 @@ export default function PlanPage() {
       )}
 
       {prospects.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground bg-white dark:bg-zinc-900 rounded-2xl shadow-border">
+        <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground bg-white dark:bg-slate-900 rounded-2xl shadow-border">
           <div className="p-3 bg-primary/10 text-primary rounded-full">
             <Target className="w-6 h-6" strokeWidth={2} />
           </div>
           <p className="text-sm">Belum ada prospek. Tambahkan yang pertama!</p>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-16 text-muted-foreground bg-white dark:bg-zinc-900 rounded-2xl shadow-border">
-          <Search className="w-6 h-6 text-gray-300" />
+        <div className="flex flex-col items-center justify-center gap-2 py-16 text-muted-foreground bg-white dark:bg-slate-900 rounded-2xl shadow-border">
+          <Search className="w-6 h-6 text-slate-300" />
           <p className="text-sm">Nggak ada prospek yang cocok.</p>
         </div>
       ) : (
@@ -359,10 +359,10 @@ export default function PlanPage() {
             const draft = statusDraft[p.id];
             const isExpanded = expandedId === p.id;
             return (
-              <motion.div key={p.id} variants={cardVariants} className="bg-white dark:bg-zinc-900 rounded-2xl shadow-border overflow-hidden">
+              <motion.div key={p.id} variants={cardVariants} className="bg-white dark:bg-slate-900 rounded-2xl shadow-border overflow-hidden">
                 <button
                   onClick={() => toggleExpand(p)}
-                  className="w-full flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 p-4 sm:p-5 text-left hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors"
+                  className="w-full flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 p-4 sm:p-5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0 sm:w-52 shrink-0">
                     <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
@@ -375,12 +375,12 @@ export default function PlanPage() {
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     {p.appointment_date
                       ? new Date(p.appointment_date).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
-                      : <span className="text-gray-300 dark:text-zinc-700">Belum dijadwalkan</span>}
+                      : <span className="text-slate-300 dark:text-slate-700">Belum dijadwalkan</span>}
                   </div>
 
                   <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground flex-1 min-w-0">
                     <Tag className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{p.productName || <span className="text-gray-300 dark:text-zinc-700">Produk belum ditentukan</span>}</span>
+                    <span className="truncate">{p.productName || <span className="text-slate-300 dark:text-slate-700">Produk belum ditentukan</span>}</span>
                   </div>
 
                   <div className="flex items-center gap-2 sm:ml-auto shrink-0">
@@ -396,7 +396,7 @@ export default function PlanPage() {
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-                      className="overflow-hidden border-t border-gray-100 dark:border-zinc-800"
+                      className="overflow-hidden border-t border-slate-100 dark:border-slate-800"
                     >
                       <div className="p-4 sm:p-5 space-y-5">
                         {(p.client_contact || p.notes) && (
@@ -407,7 +407,7 @@ export default function PlanPage() {
                         )}
 
                         {draft && (
-                          <div className="bg-gray-50 dark:bg-zinc-800/60 rounded-xl p-4 space-y-3">
+                          <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 space-y-3">
                             <p className="text-xs font-semibold text-foreground">Update Status</p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <select
@@ -415,7 +415,7 @@ export default function PlanPage() {
                                 onChange={(e) =>
                                   setStatusDraft((cur) => ({ ...cur, [p.id]: { ...cur[p.id], status: e.target.value as ProspectStatus } }))
                                 }
-                                className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                               >
                                 {PROSPECT_STATUS_ORDER.map((s) => (
                                   <option key={s} value={s}>{PROSPECT_STATUS_LABELS[s]}</option>
@@ -428,7 +428,7 @@ export default function PlanPage() {
                                   onChange={(e) =>
                                     setStatusDraft((cur) => ({ ...cur, [p.id]: { ...cur[p.id], appointmentDate: e.target.value } }))
                                   }
-                                  className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                                 />
                               )}
                             </div>
@@ -436,7 +436,7 @@ export default function PlanPage() {
                               value={draft.note}
                               onChange={(e) => setStatusDraft((cur) => ({ ...cur, [p.id]: { ...cur[p.id], note: e.target.value } }))}
                               placeholder="Catatan perubahan ini (opsional)"
-                              className="w-full bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                             />
                             <div className="flex justify-between items-center pt-1">
                               <button
@@ -463,13 +463,13 @@ export default function PlanPage() {
                           {historyLoadingId === p.id ? (
                             <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                           ) : (
-                            <ol className="relative space-y-4 before:absolute before:left-1.75 before:top-1.5 before:bottom-1.5 before:w-px before:bg-gray-200 dark:before:bg-zinc-700">
+                            <ol className="relative space-y-4 before:absolute before:left-1.75 before:top-1.5 before:bottom-1.5 before:w-px before:bg-slate-200 dark:before:bg-slate-700">
                               {(history[p.id] || []).map((h) => {
                                 const meta = PROSPECT_STATUS_META[h.status];
                                 const Icon = meta.icon;
                                 return (
                                   <li key={h.id} className="relative pl-6">
-                                    <span className={`absolute left-0 top-0.5 w-3.5 h-3.5 rounded-full ring-4 ring-white dark:ring-zinc-900 ${meta.dot}`} />
+                                    <span className={`absolute left-0 top-0.5 w-3.5 h-3.5 rounded-full ring-4 ring-white dark:ring-slate-900 ${meta.dot}`} />
                                     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                                       <Icon className="w-3.5 h-3.5" strokeWidth={2} />
                                       {PROSPECT_STATUS_LABELS[h.status]}

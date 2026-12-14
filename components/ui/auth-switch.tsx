@@ -111,14 +111,14 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
 
         {/* Panel form masuk. */}
         <div className="md:w-1/2 py-10 px-8 md:p-12 flex flex-col justify-center items-center">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-800">Masuk</h1>
-          <p className="mt-2 mb-8 text-sm text-gray-500 text-center">
+          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-800">Masuk</h1>
+          <p className="mt-2 mb-8 text-sm text-slate-500 text-center">
             Gunakan email & password dari admin agensi.
           </p>
 
           <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4">
             <div className="relative flex items-center">
-              <Mail className="absolute left-4 w-5 h-5 text-gray-400" aria-hidden />
+              <Mail className="absolute left-4 w-5 h-5 text-slate-400" aria-hidden />
               <input
                 type="email"
                 autoComplete="email"
@@ -127,13 +127,13 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full bg-[#f4f8f7] text-gray-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
+                className="w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
               />
             </div>
             <AuthPasswordInput value={password} onChange={setPassword} placeholder="Password" />
 
             <div className="text-right -mt-2">
-              <Link href="/forgot-password" className="text-xs font-medium text-gray-500 hover:text-[#6771e4] transition-colors">
+              <Link href="/forgot-password" className="text-xs font-medium text-slate-500 hover:text-[#6771e4] transition-colors">
                 Lupa password?
               </Link>
             </div>
@@ -157,16 +157,16 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
 
           {GOOGLE_LOGIN_ENABLED && (
             <div className="w-full max-w-sm mt-6">
-              <div className="flex items-center gap-3 text-xs text-gray-400">
-                <span className="h-px flex-1 bg-gray-200" />
+              <div className="flex items-center gap-3 text-xs text-slate-400">
+                <span className="h-px flex-1 bg-slate-200" />
                 atau
-                <span className="h-px flex-1 bg-gray-200" />
+                <span className="h-px flex-1 bg-slate-200" />
               </div>
               <button
                 type="button"
                 onClick={handleGoogle}
                 disabled={isGoogleLoading}
-                className="mt-4 w-full min-h-12 inline-flex items-center justify-center gap-3 rounded-full border border-gray-300 bg-white text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-70"
+                className="mt-4 w-full min-h-12 inline-flex items-center justify-center gap-3 rounded-full border border-slate-300 bg-white text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-70"
               >
                 {isGoogleLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -183,7 +183,7 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
             </div>
           )}
 
-          <p className="mt-8 text-xs text-gray-400 text-center text-pretty max-w-xs">
+          <p className="mt-8 text-xs text-slate-400 text-center text-pretty max-w-xs">
             Belum punya akun? Akun agent dibuat oleh admin — hubungi admin agensi Anda.
           </p>
         </div>

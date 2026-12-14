@@ -83,25 +83,25 @@ export function AgentsTab() {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 animate-in fade-in slide-in-from-right-8 duration-300">
       {/* Kolom Kiri: Form */}
       <div className="lg:col-span-1">
-        <div className="bg-white rounded-2xl p-5 sm:p-6 md:p-8 border border-gray-200 shadow-sm lg:sticky lg:top-24">
-          <div className="flex items-center gap-4 mb-6 pb-4 border-b border-gray-100">
+        <div className="bg-white rounded-2xl p-5 sm:p-6 md:p-8 border border-slate-200 shadow-sm lg:sticky lg:top-24">
+          <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-100">
             <div className="p-2.5 bg-primary/10 text-primary rounded-xl shrink-0"><UserPlus className="w-5 h-5" /></div>
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Daftarkan Agen</h2>
-              <p className="text-xs text-gray-500">Tambahkan akun ke sistem.</p>
+              <h2 className="text-lg font-bold text-slate-900">Daftarkan Agen</h2>
+              <p className="text-xs text-slate-500">Tambahkan akun ke sistem.</p>
             </div>
           </div>
           <form onSubmit={handleRegisterAgent} className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">Nama Lengkap</label>
-              <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="Masukkan nama..." />
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
+              <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="Masukkan nama..." />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">Alamat Email</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="agen@onevision.com" />
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Email</label>
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="agen@onevision.com" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">Kata Sandi Awal</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi Awal</label>
               <PasswordInput value={password} onChange={setPassword} />
             </div>
             {statusMsg.text && (
@@ -119,16 +119,16 @@ export function AgentsTab() {
 
       {/* Kolom Kanan: List */}
       <div className="lg:col-span-2">
-        <div className="bg-white rounded-2xl p-4 sm:p-6 md:p-8 border border-gray-200 shadow-sm min-h-[500px]">
-          <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
+        <div className="bg-white rounded-2xl p-4 sm:p-6 md:p-8 border border-slate-200 shadow-sm min-h-[500px]">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl shrink-0"><BookOpen className="w-5 h-5" /></div>
               <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-bold text-gray-900">Status Pelatihan Agen</h2>
-                <p className="text-xs text-gray-500 hidden sm:block">Pantau progres penyelesaian modul pelatihan.</p>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">Status Pelatihan Agen</h2>
+                <p className="text-xs text-slate-500 hidden sm:block">Pantau progres penyelesaian modul pelatihan.</p>
               </div>
             </div>
-            <span className="bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1 rounded-full shrink-0">{agentsList.length} Agen</span>
+            <span className="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-full shrink-0">{agentsList.length} Agen</span>
           </div>
 
           <div className="space-y-4 sm:space-y-6">
@@ -142,7 +142,7 @@ export function AgentsTab() {
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-sm text-gray-500 text-center py-10"
+                className="text-sm text-slate-500 text-center py-10"
               >
                 Belum ada agen terdaftar di sistem.
               </motion.p>
@@ -161,7 +161,7 @@ export function AgentsTab() {
                   variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
                   exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
                   transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-                  className="relative p-4 rounded-xl border border-gray-100 hover:shadow-md transition-shadow bg-gray-50/50"
+                  className="relative p-4 rounded-xl border border-slate-100 hover:shadow-md transition-shadow bg-slate-50/50"
                 >
                   <div className="flex justify-between items-start mb-3 gap-2">
                     <div className="flex items-center gap-3 min-w-0">
@@ -177,20 +177,20 @@ export function AgentsTab() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-gray-900 truncate">{agent.full_name}</h3>
-                        <p className="text-xs text-gray-500 truncate">{agent.agency_team}</p>
+                        <h3 className="text-sm font-bold text-slate-900 truncate">{agent.full_name}</h3>
+                        <p className="text-xs text-slate-500 truncate">{agent.agency_team}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap tabular-nums ${agent.progress_percentage === 100 ? "bg-emerald-100 text-emerald-700" : agent.progress_percentage > 0 ? "bg-blue-100 text-blue-700" : "bg-gray-200 text-gray-600"}`}>
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap tabular-nums ${agent.progress_percentage === 100 ? "bg-emerald-100 text-emerald-700" : agent.progress_percentage > 0 ? "bg-blue-100 text-blue-700" : "bg-slate-200 text-slate-600"}`}>
                         {agent.progress_percentage}%
                       </span>
 
                       <div className="relative">
                         <button
                           onClick={() => setOpenMenuId(openMenuId === agent.id ? null : agent.id)}
-                          className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-200 hover:text-gray-700 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors"
                         >
                           <MoreVertical size={16} />
                         </button>
@@ -204,19 +204,19 @@ export function AgentsTab() {
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: -6, scale: 0.97 }}
                               transition={{ duration: 0.15 }}
-                              className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl border border-gray-200 shadow-lg z-20 py-1.5 overflow-hidden"
+                              className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl border border-slate-200 shadow-lg z-20 py-1.5 overflow-hidden"
                             >
                               <button
                                 onClick={() => { setActiveModal({ type: "reset", agent }); setOpenMenuId(null); }}
-                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
                               >
-                                <KeyRound size={15} className="text-gray-400" /> Reset Password
+                                <KeyRound size={15} className="text-slate-400" /> Reset Password
                               </button>
                               <button
                                 onClick={() => { setActiveModal({ type: "edit", agent }); setOpenMenuId(null); }}
-                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
                               >
-                                <Pencil size={15} className="text-gray-400" /> Edit Data
+                                <Pencil size={15} className="text-slate-400" /> Edit Data
                               </button>
                               <button
                                 onClick={() => { setActiveModal({ type: "delete", agent }); setOpenMenuId(null); }}
@@ -231,7 +231,7 @@ export function AgentsTab() {
                       </div>
                     </div>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
                     {/* scaleX, bukan width — width memicu reflow tiap frame,
                         scaleX cuma compositor (GPU), hasil visualnya identik. */}
                     <motion.div
@@ -294,8 +294,8 @@ function ResetPasswordModal({ agent, onClose }: { agent: AgentData; onClose: () 
 
   return (
     <ModalShell onClose={onClose} title="Reset Password Agen">
-      <p className="text-sm text-gray-500 mb-4">
-        Atur ulang password untuk <span className="font-semibold text-gray-800">{agent.full_name}</span>. Password baru berlaku langsung.
+      <p className="text-sm text-slate-500 mb-4">
+        Atur ulang password untuk <span className="font-semibold text-slate-800">{agent.full_name}</span>. Password baru berlaku langsung.
       </p>
       <form onSubmit={handleSubmit} className="space-y-4">
         <PasswordInput value={newPassword} onChange={setNewPassword} />
@@ -358,23 +358,23 @@ function EditAgentModal({
     <ModalShell onClose={onClose} title="Edit Data Agen">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Nama Lengkap</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
           <input
             type="text"
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Tim / Kelompok Agen</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tim / Kelompok Agen</label>
           <input
             type="text"
             value={agencyTeam}
             onChange={(e) => setAgencyTeam(e.target.value)}
             placeholder="Cth: Tim Surabaya Timur"
-            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
           />
         </div>
         {msg.text && (
@@ -436,14 +436,14 @@ function DeleteAgentModal({
       <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium mb-4">
         Tindakan ini permanen dan tidak dapat dibatalkan. Semua data progres pelatihan {agent.full_name} akan ikut terhapus.
       </div>
-      <p className="text-sm text-gray-600 mb-2">
-        Ketik <span className="font-bold text-gray-900">{agent.full_name}</span> untuk konfirmasi:
+      <p className="text-sm text-slate-600 mb-2">
+        Ketik <span className="font-bold text-slate-900">{agent.full_name}</span> untuk konfirmasi:
       </p>
       <input
         type="text"
         value={confirmText}
         onChange={(e) => setConfirmText(e.target.value)}
-        className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-400 outline-none mb-4"
+        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-400 outline-none mb-4"
         placeholder={agent.full_name}
       />
       {msg.text && (
@@ -454,7 +454,7 @@ function DeleteAgentModal({
       <div className="flex gap-3">
         <button
           onClick={onClose}
-          className="flex-1 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg py-2.5 hover:bg-gray-200"
+          className="flex-1 bg-slate-100 text-slate-700 text-sm font-medium rounded-lg py-2.5 hover:bg-slate-200"
         >
           Batal
         </button>
@@ -490,8 +490,8 @@ function ModalShell({
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-md p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-200 my-auto max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-gray-900">{title}</h3>
-          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
+          <h3 className="text-base font-bold text-slate-900">{title}</h3>
+          <button onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
             <X size={18} />
           </button>
         </div>
@@ -511,19 +511,19 @@ function AgentRowSkeleton({ delay = 0 }: { delay?: number }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ delay }}
-      className="relative p-4 rounded-xl border border-gray-100 bg-gray-50/50 overflow-hidden"
+      className="relative p-4 rounded-xl border border-slate-100 bg-slate-50/50 overflow-hidden"
     >
       <div className="flex justify-between items-start mb-3 gap-2">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-gray-200 animate-pulse shrink-0" />
+          <div className="w-10 h-10 rounded-full bg-slate-200 animate-pulse shrink-0" />
           <div className="space-y-1.5">
-            <div className="h-3.5 w-28 rounded bg-gray-200 animate-pulse" />
-            <div className="h-3 w-20 rounded bg-gray-200 animate-pulse" />
+            <div className="h-3.5 w-28 rounded bg-slate-200 animate-pulse" />
+            <div className="h-3 w-20 rounded bg-slate-200 animate-pulse" />
           </div>
         </div>
-        <div className="h-5 w-10 rounded-full bg-gray-200 animate-pulse shrink-0" />
+        <div className="h-5 w-10 rounded-full bg-slate-200 animate-pulse shrink-0" />
       </div>
-      <div className="w-full bg-gray-200 rounded-full h-2.5" />
+      <div className="w-full bg-slate-200 rounded-full h-2.5" />
       <div
         className="absolute inset-0 -translate-x-full animate-[shimmer_1.6s_infinite]"
         style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent)" }}

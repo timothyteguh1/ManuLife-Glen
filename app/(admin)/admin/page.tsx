@@ -37,23 +37,23 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans pb-12 relative">
+    <div className="min-h-screen bg-slate-50 font-sans pb-12 relative">
 
       <Banner id="admin-welcome-banner" variant="normal" message="🎉 Pembaruan Sistem: Modul Manajemen Agen telah aktif!" />
 
-      <header className="border-b border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-30">
+      <header className="border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-30">
         <div className="flex items-center gap-3 sm:gap-6 min-w-0">
-          <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 border border-gray-200 rounded-lg bg-gray-50 shrink-0">
+          <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 border border-slate-200 rounded-lg bg-slate-50 shrink-0">
             <div className="w-5 h-5 bg-primary rounded-full flex items-center justify-center text-[10px] text-white font-bold">O</div>
-            <span className="text-sm font-medium text-gray-700 hidden sm:inline">One Vision</span>
+            <span className="text-sm font-medium text-slate-700 hidden sm:inline">One Vision</span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-gray-500">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-500">
             {NAV_ITEMS.map(({ key, label }) => (
               <button
                 key={key}
                 onClick={() => setActiveTab(key)}
-                className={`transition-colors hover:text-gray-900 ${activeTab === key ? "text-gray-900 font-semibold" : ""}`}
+                className={`transition-colors hover:text-slate-900 ${activeTab === key ? "text-slate-900 font-semibold" : ""}`}
               >
                 {label}
               </button>
@@ -69,7 +69,7 @@ export default function AdminDashboard() {
               nggak peduli berapa banyak tab-nya nanti. */}
           <button
             onClick={() => setIsMenuOpen(true)}
-            className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+            className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
             aria-label="Buka menu"
           >
             <Menu size={20} />
@@ -97,14 +97,14 @@ export default function AdminDashboard() {
               transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
               className="md:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw] bg-white shadow-2xl flex flex-col"
             >
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 shrink-0">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 shrink-0">
                 <div className="flex items-center gap-2">
                   <div className="w-5 h-5 bg-primary rounded-full flex items-center justify-center text-[10px] text-white font-bold">O</div>
-                  <span className="text-sm font-medium text-gray-700">One Vision</span>
+                  <span className="text-sm font-medium text-slate-700">One Vision</span>
                 </div>
                 <button
                   onClick={() => setIsMenuOpen(false)}
-                  className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
                   aria-label="Tutup menu"
                 >
                   <X size={18} />
@@ -116,7 +116,7 @@ export default function AdminDashboard() {
                     key={key}
                     onClick={() => selectTab(key)}
                     className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      activeTab === key ? "bg-primary/10 text-primary" : "text-gray-600 hover:bg-gray-50"
+                      activeTab === key ? "bg-primary/10 text-primary" : "text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     {label}
@@ -131,7 +131,7 @@ export default function AdminDashboard() {
       <main className="flex-1 px-4 py-6 sm:p-6 md:p-10 max-w-7xl mx-auto w-full">
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 md:mb-8">
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Dashboard Admin</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard Admin</h2>
         </div>
 
         {activeTab === "overview" ? <OverviewTab /> : activeTab === "agents" ? <AgentsTab /> : activeTab === "lms" ? <LmsTab /> : activeTab === "calculator" ? <CalculatorAdminTab /> : activeTab === "pdf" ? <PdfTemplatesTab /> : <PlanTab />}

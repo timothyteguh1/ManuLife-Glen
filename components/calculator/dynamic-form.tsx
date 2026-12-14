@@ -32,7 +32,7 @@ export function DynamicForm({ schema, values, onChange }: DynamicFormProps) {
                     className={`px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
                       value === opt.value
                         ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-slate-50 dark:bg-zinc-800 border-border text-muted-foreground hover:border-primary/50"
+                        : "bg-slate-50 dark:bg-slate-800 border-border text-muted-foreground hover:border-primary/50"
                     }`}
                   >
                     {opt.label}
@@ -47,7 +47,7 @@ export function DynamicForm({ schema, values, onChange }: DynamicFormProps) {
                 placeholder={field.placeholder}
                 min={field.min}
                 max={field.max}
-                className="w-full bg-slate-50 dark:bg-zinc-800 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             )}
           </div>
