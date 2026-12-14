@@ -186,6 +186,9 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
           <p className="mt-8 text-xs text-slate-400 text-center text-pretty max-w-xs">
             Belum punya akun? Akun agent dibuat oleh admin — hubungi admin agensi Anda.
           </p>
+          <Link href="/kebijakan-privasi" className="mt-3 text-xs text-slate-400 underline underline-offset-2 hover:text-slate-600">
+            Kebijakan Privasi
+          </Link>
         </div>
       </div>
     </div>

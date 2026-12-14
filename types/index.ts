@@ -65,7 +65,7 @@ export interface PremiResultRow {
   masaPertanggungan: number;
   coiValue: number | null; // null kalau rate tidak ditemukan di tabel
   premiBruto: number | null;
-  premiNetto: number | null | "N/A"; // "N/A" kalau premiBruto < 5 juta
+  premiNetto: number | null | "N/A"; // "N/A": premiBruto < 5 juta, atau tarif untuk masa setor ini tidak tersedia
 }
 
 export interface PremiCalculatorResult {

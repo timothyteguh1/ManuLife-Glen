@@ -101,17 +101,23 @@ async function calculatePremiCoiUpRatio(
     throw new Error("Uang Pertanggungan minimal Rp 100.000.000.");
   }
 
-  const { data: coiRows, error: coiError } = await supabase
+  // Semua masa setor diambil sekaligus: baris tabel (plan × masa
+  // pertanggungan) mengikuti kombinasi yang ADA untuk usia & gender ini,
+  // walau tarifnya tidak tersedia untuk masa setor yang dipilih. Contoh:
+  // Plan C tidak punya tarif setor RP — di Excel Glenn tertulis "PREMI N/A",
+  // jadi barisnya tetap tampil dengan Netto "N/A", bukan hilang.
+  const { data: allRows, error: coiError } = await supabase
     .from("coi_rates")
-    .select("plan, masa_pertanggungan, coi_value")
+    .select("plan, masa_pertanggungan, masa_setor, coi_value")
     .eq("product_id", productId)
     .eq("usia", clientAge)
-    .eq("gender", clientGender)
-    .eq("masa_setor", masaSetor);
+    .eq("gender", clientGender);
 
   if (coiError) {
     throw new Error(`Gagal mengambil data COI: ${coiError.message}`);
   }
+  const availableRows = allRows || [];
+  const coiRows = availableRows.filter((r) => String(r.masa_setor) === masaSetor);
 
   const { data: bandsRaw, error: bandsError } = await supabase
     .from("discount_bands")
@@ -124,13 +130,13 @@ async function calculatePremiCoiUpRatio(
   }
 
   const allBands = (bandsRaw || []) as DiscountBand[];
-  const rows = coiRows || [];
+  const rows = coiRows;
 
-  const plansPresent = Array.from(new Set(rows.map((r) => r.plan))).sort();
+  const plansPresent = Array.from(new Set(availableRows.map((r) => r.plan))).sort();
 
   const plans: PremiCalculatorResult["plans"] = plansPresent.map((plan) => {
     const mpList = Array.from(
-      new Set(rows.filter((r) => r.plan === plan).map((r) => r.masa_pertanggungan))
+      new Set(availableRows.filter((r) => r.plan === plan).map((r) => r.masa_pertanggungan))
     ).sort((a, b) => a - b);
 
     const bandsForPlan = allBands.filter((b) => b.plan === plan);
@@ -139,12 +145,13 @@ async function calculatePremiCoiUpRatio(
       const match = rows.find((r) => r.plan === plan && r.masa_pertanggungan === mp);
 
       if (!match) {
+        // Tarif untuk masa setor ini tidak ada di tabel produk.
         return {
           plan: plan as PremiResultRow["plan"],
           masaPertanggungan: mp,
           coiValue: null,
           premiBruto: null,
-          premiNetto: null,
+          premiNetto: "N/A",
         };
       }
 
