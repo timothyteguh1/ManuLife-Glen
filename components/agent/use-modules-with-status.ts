@@ -38,13 +38,14 @@ export function useModulesWithStatus() {
       if (cancelled) return;
 
       setModules(
-        rawModules.map((mod) => {
+        // RLS sudah menyaring draft; filter ini sekadar pengaman kedua.
+        rawModules.filter((mod) => mod.is_published !== false).map((mod) => {
           const total = mod.media_urls.length;
           const done = progressRows.filter((p) => p.module_id === mod.id && p.is_completed).length;
           const started = progressRows.some((p) => p.module_id === mod.id);
           const status: ModuleStatus =
             total > 0 && done >= total ? "completed" : started ? "in_progress" : "not_started";
-          return { ...mod, category: mod.category ?? "produk", doneChapters: done, status };
+          return { ...mod, doneChapters: done, status };
         })
       );
       setIsLoading(false);

@@ -8,7 +8,9 @@ Supabase SQL Editor; semuanya aman dijalankan ulang (idempotent).
 | Tabel | Isi | Siapa yang menulis |
 |---|---|---|
 | `profiles` | Satu baris per user: `role` (admin/agent), `is_active`, nama, tim, telepon, avatar | Trigger saat user dibuat; agent hanya boleh ubah `full_name, agency_team, phone_number, avatar_url` miliknya |
-| `training_modules` | Materi (judul, bab dalam `media_urls` JSONB, `category`, urutan) | Admin (service role) |
+| `content_sections` | Judul & penjelasan 3 menu materi | Admin (service role) |
+| `content_categories` | Sub-bagian menu (nama, urutan, tersembunyi) | Admin (service role) |
+| `training_modules` | Materi (judul, bab dalam `media_urls` JSONB, `category` → `content_categories`, urutan, `is_published`) | Admin (service role); agent hanya membaca yang terbit |
 | `agent_progress` | Progres baca/tonton per agent per bab | Agent pemilik |
 | `insurance_products` | Produk kalkulator + skema form + `formula_type` | Admin |
 | `coi_rates` | Tarif COI per produk/plan/usia/jenis kelamin | Admin |
@@ -31,7 +33,9 @@ Storage bucket: `lms-materials` (materi), `pdf-assets` (gambar template),
 5. `migration_profiles_rls.sql` — cabut UPDATE se-tabel dari `authenticated`, beri
    UPDATE per kolom yang aman saja. (Catatan: REVOKE per kolom **tidak berlaku**
    selama hak UPDATE se-tabel masih ada.)
-6. `migration_training_categories.sql` — kolom `category` + CHECK
+6. `migration_training_categories.sql` — kolom `category`
+7. `migration_content_categories.sql` — tabel menu & sub-bagian, CHECK diganti FK
+   (sub-bagian berisi materi tidak bisa dihapus), kolom `is_published` + RLS draft
 
 ## Hasil uji isolasi antar-agent (14 Des 2026)
 

@@ -19,8 +19,10 @@ export interface TrainingModule {
   module_type: "slide" | "video";
   media_urls: Chapter[]; // JSONB di Supabase, tapi selalu berbentuk array Chapter[]
   order_index: number;
-  // Menu tempat materi muncul — lihat lib/trainingCategories.ts.
-  category: import("@/lib/trainingCategories").TrainingCategory;
+  // Sub-bagian tempat materi muncul (content_categories.key).
+  category: string;
+  // false = Draft: hanya terlihat admin (dijaga RLS).
+  is_published: boolean;
   created_at: string;
 }
 

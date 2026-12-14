@@ -6,16 +6,29 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { House, GraduationCap, Presentation, UserPlus, Calculator, Target, Menu, X } from 'lucide-react';
 import { ProfileMenu } from '@/components/shared/profile-menu';
+import { SECTION_HREF, type SectionKey } from '@/lib/contentStructure';
+import { useContentStructure } from './use-content-structure';
 
 export default function AgentNavbar() {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  const { structure } = useContentStructure();
+
+  // Judul tiga menu materi diambil dari database (tab admin "Kategori
+  // Materi"); selama dimuat, link-nya belum ditampilkan.
+  const sectionIcons: Record<SectionKey, typeof House> = {
+    pelatihan: GraduationCap,
+    penjualan: Presentation,
+    perekrutan: UserPlus,
+  };
   const navLinks = [
     { name: 'Beranda', href: '/agent', icon: House },
-    { name: 'Pelatihan Agen', href: '/agent/pelatihan', icon: GraduationCap },
-    { name: 'Alat Penjualan', href: '/agent/alat-penjualan', icon: Presentation },
-    { name: 'Alat Perekrutan', href: '/agent/alat-perekrutan', icon: UserPlus },
+    ...structure.map((section) => ({
+      name: section.label,
+      href: SECTION_HREF[section.key],
+      icon: sectionIcons[section.key],
+    })),
     { name: 'Kalkulator', href: '/agent/calculator', icon: Calculator },
     // "Plan" di blueprint klien bernama Aktivitas (cabang Admin Agen).
     { name: 'Aktivitas', href: '/agent/plan', icon: Target },
@@ -39,7 +52,7 @@ export default function AgentNavbar() {
               const Icon = link.icon;
               return (
                 <Link
-                  key={link.name}
+                  key={link.href}
                   href={link.href}
                   className={`flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors duration-300 ${
                     isActive
@@ -90,7 +103,7 @@ export default function AgentNavbar() {
                 const Icon = link.icon;
                 return (
                   <Link
-                    key={link.name}
+                    key={link.href}
                     href={link.href}
                     onClick={() => setIsMenuOpen(false)}
                     className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${

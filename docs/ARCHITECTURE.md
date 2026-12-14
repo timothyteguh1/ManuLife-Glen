@@ -29,10 +29,19 @@
 
 ## Menu & materi
 
-Struktur menu mengikuti blueprint klien (`2026 - MDLA Web.xlsx`). Semua materi
-ada di satu tabel `training_modules`; kolom `category` menentukan menunya
-(`lib/trainingCategories.ts`). Menambah sub-kategori = ubah file itu **dan**
-CHECK constraint di `sql/migration_training_categories.sql`.
+Struktur menu mengikuti blueprint klien (`2026 - MDLA Web.xlsx`) dan sepenuhnya
+diatur admin, tanpa ubah kode:
+
+- **Tab admin "Kategori Materi"**: judul & penjelasan 3 menu utama (Pelatihan
+  Agen, Alat Penjualan, Alat Perekrutan), serta sub-bagian di dalamnya (tambah,
+  ganti nama, urutkan, sembunyikan, hapus bila kosong). Data di tabel
+  `content_sections` & `content_categories` (`lib/contentStructure.ts`).
+- **Tab admin "Materi Pelatihan"**: unggah materi ke salah satu sub-bagian,
+  simpan sebagai **Draft** (hanya admin yang melihat, dijaga RLS) atau
+  **Terbitkan**, urutkan materi & bab. Mengganti file sebuah bab mereset progres
+  agent di bab itu saja; `chapter_id` tidak berubah saat bab diurutkan ulang.
+
+Yang tetap di kode hanya alamat & ikon ketiga menu utama.
 
 ## Kalkulator premi
 

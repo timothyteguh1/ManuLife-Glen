@@ -28,7 +28,7 @@ import {
   updateVideoProgress,
 } from "@/controllers/agentController";
 import type { ModuleWithProgress, Chapter } from "@/types";
-import { sectionOfCategory } from "@/lib/trainingCategories";
+import { SECTION_HREF, fetchContentStructure, findCategory } from "@/lib/contentStructure";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
@@ -43,8 +43,13 @@ export default function LmsReader() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Alamat tombol Kembali: menu utama tempat sub-bagian materi ini berada.
+  const [backHref, setBackHref] = useState("/agent");
+
   const loadData = useCallback(async () => {
-    const data = await fetchModuleWithProgress(moduleId);
+    const [data, structure] = await Promise.all([fetchModuleWithProgress(moduleId), fetchContentStructure()]);
+    const found = data ? findCategory(structure, data.category) : null;
+    if (found) setBackHref(SECTION_HREF[found.section.key]);
     setModuleData(data);
     setIsLoading(false);
   }, [moduleId]);
@@ -129,7 +134,7 @@ export default function LmsReader() {
         <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-slate-200 px-4 py-3 flex items-center justify-between">
           <Link
             // Kembali ke menu asal materi (Pelatihan / Alat Penjualan / Alat Perekrutan).
-            href={sectionOfCategory(moduleData.category).href}
+            href={backHref}
             className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors"
           >
             <ArrowLeft size={16} /> <span className="hidden sm:inline">Kembali</span>

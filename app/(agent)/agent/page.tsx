@@ -6,10 +6,11 @@ import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Calculator, GraduationCap, Presentation, Target, Trophy, UserPlus } from 'lucide-react';
 
 import { fetchMyProfile } from '@/controllers/profileController';
-import { TRAINING_SECTIONS, type TrainingSection } from '@/lib/trainingCategories';
+import { SECTION_HREF, type SectionKey } from '@/lib/contentStructure';
+import { useContentStructure } from '@/components/agent/use-content-structure';
 import { useModulesWithStatus } from '@/components/agent/use-modules-with-status';
 
-const SECTION_ICONS: Record<TrainingSection, typeof BookOpen> = {
+const SECTION_ICONS: Record<SectionKey, typeof BookOpen> = {
   pelatihan: GraduationCap,
   penjualan: Presentation,
   perekrutan: UserPlus,
@@ -27,7 +28,9 @@ const cardVariants = {
 // Aktivitas). Semua angka dihitung dari data asli, tidak ada isi tetap.
 // ============================================================
 export default function AgentHome() {
-  const { modules, isLoading } = useModulesWithStatus();
+  const { modules, isLoading: isModulesLoading } = useModulesWithStatus();
+  const { structure, isLoading: isStructureLoading } = useContentStructure();
+  const isLoading = isModulesLoading || isStructureLoading;
   // Nama depan agent dari tabel profiles.
   const [firstName, setFirstName] = useState('');
 
@@ -37,19 +40,22 @@ export default function AgentHome() {
 
   // Progres hanya menghitung materi Pelatihan Agen — alat penjualan &
   // perekrutan itu bahan kerja, bukan kurikulum yang "diselesaikan".
-  const pelatihanKeys = TRAINING_SECTIONS[0].categories.map((c) => c.key) as string[];
+  // Materi di sub-bagian yang disembunyikan admin tidak dihitung.
+  const pelatihanKeys = structure.find((s) => s.key === 'pelatihan')?.categories.map((c) => c.key) ?? [];
   const pelatihan = modules.filter((m) => pelatihanKeys.includes(m.category));
   const completed = pelatihan.filter((m) => m.status === 'completed').length;
   const progressPercent = pelatihan.length > 0 ? Math.round((completed / pelatihan.length) * 100) : 0;
+  const visibleKeys = structure.flatMap((s) => s.categories.map((c) => c.key));
   const continueModule =
-    modules.find((m) => m.status === 'in_progress') ?? pelatihan.find((m) => m.status === 'not_started');
+    modules.find((m) => m.status === 'in_progress' && visibleKeys.includes(m.category)) ??
+    pelatihan.find((m) => m.status === 'not_started');
 
   const shortcuts = [
-    ...TRAINING_SECTIONS.map((section) => {
-      const keys = section.categories.map((c) => c.key) as string[];
+    ...structure.map((section) => {
+      const keys = section.categories.map((c) => c.key);
       const count = modules.filter((m) => keys.includes(m.category)).length;
       return {
-        href: section.href,
+        href: SECTION_HREF[section.key],
         label: section.label,
         description: section.description,
         icon: SECTION_ICONS[section.key],

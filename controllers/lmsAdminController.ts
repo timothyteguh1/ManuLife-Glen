@@ -3,7 +3,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/requireAdmin";
 import type { Chapter, ChapterType } from "@/types";
-import { isTrainingCategory } from "@/lib/trainingCategories";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,6 +17,49 @@ const supabaseAdmin = createClient(
 
 const BUCKET_NAME = "lms-materials";
 
+const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
+function storagePath(url: string): string | null {
+  const idx = url.indexOf(`${BUCKET_NAME}/`);
+  return idx >= 0 ? url.slice(idx + BUCKET_NAME.length + 1) : null;
+}
+
+async function removeFiles(urls: string[]) {
+  const paths = urls.map(storagePath).filter((p): p is string => !!p);
+  if (paths.length > 0) await supabaseAdmin.storage.from(BUCKET_NAME).remove(paths);
+}
+
+async function uploadChapterFile(file: File, label: string): Promise<string> {
+  const fileExt = file.name.split(".").pop();
+  const filePath = `modules/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+  const { error } = await supabaseAdmin.storage.from(BUCKET_NAME).upload(filePath, file);
+  if (error) throw new Error(`Gagal upload ${label}: ${error.message}`);
+  return supabaseAdmin.storage.from(BUCKET_NAME).getPublicUrl(filePath).data.publicUrl;
+}
+
+// Kategori harus ada di content_categories (dijaga juga oleh FK).
+async function assertCategory(category: string) {
+  const { data } = await supabaseAdmin
+    .from("content_categories")
+    .select("key")
+    .eq("key", category)
+    .maybeSingle();
+  if (!data) throw new Error("Kategori materi tidak dikenal.");
+}
+
+// Materi baru / materi yang pindah kategori ditaruh paling bawah.
+async function nextOrderIndex(category: string) {
+  const { data } = await supabaseAdmin
+    .from("training_modules")
+    .select("order_index")
+    .eq("category", category)
+    .order("order_index", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data?.order_index ?? 0) + 1;
+}
+
 interface ChapterInput {
   title: string;
   type: ChapterType;
@@ -31,37 +73,24 @@ export async function createTrainingModule(
   title: string,
   moduleType: "slide" | "video",
   chaptersInput: ChapterInput[],
-  orderIndex: number = 0,
-  category: string = "produk"
+  category: string,
+  isPublished: boolean
 ) {
+  const uploadedUrls: string[] = [];
   try {
     await requireAdmin();
-    if (!isTrainingCategory(category)) throw new Error("Kategori materi tidak dikenal.");
+    await assertCategory(category);
     const processedChapters: Chapter[] = [];
 
     for (let i = 0; i < chaptersInput.length; i++) {
       const item = chaptersInput[i];
-      const fileExt = item.file.name.split(".").pop();
-      const fileName = `${Date.now()}-chap-${i + 1}.${fileExt}`;
-      const filePath = `modules/${fileName}`;
-
-      const { error: uploadError } = await supabaseAdmin.storage
-        .from(BUCKET_NAME)
-        .upload(filePath, item.file);
-
-      if (uploadError) {
-        throw new Error(`Gagal upload chapter ${i + 1}: ${uploadError.message}`);
-      }
-
-      const { data: publicUrlData } = supabaseAdmin.storage
-        .from(BUCKET_NAME)
-        .getPublicUrl(filePath);
-
+      const url = await uploadChapterFile(item.file, `bab ${i + 1}`);
+      uploadedUrls.push(url);
       processedChapters.push({
         chapter_id: i + 1,
         title: item.title,
         type: item.type,
-        url: publicUrlData.publicUrl,
+        url,
         total_pages: null,
       });
     }
@@ -71,8 +100,9 @@ export async function createTrainingModule(
         title,
         module_type: moduleType,
         media_urls: processedChapters,
-        order_index: orderIndex,
+        order_index: await nextOrderIndex(category),
         category,
+        is_published: isPublished === true,
       },
     ]);
 
@@ -80,25 +110,31 @@ export async function createTrainingModule(
       throw new Error(`Gagal menyimpan ke database: ${dbError.message}`);
     }
 
-    return { success: true, message: "Modul pelatihan berhasil diunggah." };
-  } catch (error: any) {
-    return { success: false, message: error.message || "Terjadi kesalahan saat membuat modul." };
+    return {
+      success: true,
+      message: isPublished ? "Materi berhasil diterbitkan." : "Materi disimpan sebagai draft.",
+    };
+  } catch (error) {
+    // Jangan tinggalkan file yatim kalau penyimpanan gagal di tengah jalan.
+    await removeFiles(uploadedUrls);
+    return { success: false, message: errorMessage(error, "Terjadi kesalahan saat membuat modul.") };
   }
 }
 
 // ------------------------------------------------------------
-// Update modul training yang sudah ada: judul + daftar chapter.
-// Setiap chapter dikirim dengan file baru (opsional) — kalau file
-// tidak diisi, chapter memakai URL yang sudah ada (existingUrl).
-// Chapter lama yang sudah tidak ada di chaptersInput akan dihapus
-// filenya dari storage.
+// Update modul training yang sudah ada: judul, kategori, status, dan
+// daftar bab (boleh diurutkan ulang, ditambah, dihapus, diganti file).
+//
+// chapter_id sebuah bab TIDAK berubah walau urutannya digeser — progres
+// agent tersimpan per chapter_id, jadi progresnya ikut pindah bersama
+// babnya. Bab baru mendapat chapter_id baru (tidak pernah dipakai ulang).
 // ------------------------------------------------------------
 interface ChapterUpdateInput {
-  chapter_id: number;
+  chapter_id: number; // 0 = bab baru
   title: string;
   type: ChapterType;
   file: File | null; // null = tidak ganti file, pakai existingUrl
-  existingUrl: string | null; // URL lama, dipakai kalau file null
+  existingUrl: string | null;
   existingTotalPages?: number | null;
 }
 
@@ -107,148 +143,171 @@ export async function updateTrainingModule(
   title: string,
   moduleType: "slide" | "video",
   chaptersInput: ChapterUpdateInput[],
-  previousChapters: Chapter[],
-  category: string = "produk"
+  category: string,
+  isPublished: boolean
 ) {
+  const uploadedUrls: string[] = [];
   try {
     await requireAdmin();
-    if (!isTrainingCategory(category)) throw new Error("Kategori materi tidak dikenal.");
+    await assertCategory(category);
+
+    // Data lama diambil dari database, bukan dari browser.
+    const { data: current, error: currentError } = await supabaseAdmin
+      .from("training_modules")
+      .select("media_urls, category")
+      .eq("id", moduleId)
+      .single();
+    if (currentError) throw new Error("Materi tidak ditemukan.");
+    const previousChapters = (current.media_urls ?? []) as Chapter[];
+    const previousById = new Map(previousChapters.map((c) => [c.chapter_id, c]));
+
+    let nextId = Math.max(0, ...previousChapters.map((c) => c.chapter_id)) + 1;
     const processedChapters: Chapter[] = [];
-    // chapter_id yang materinya berubah (file diganti) -> progress agent
-    // untuk chapter tsb harus di-reset karena materinya sudah tidak sama.
+    // Bab yang file-nya diganti -> progres agent di bab itu di-reset.
     const chapterIdsToResetProgress: number[] = [];
 
     for (let i = 0; i < chaptersInput.length; i++) {
       const item = chaptersInput[i];
+      const previous = previousById.get(item.chapter_id);
+      const chapterId = previous ? previous.chapter_id : nextId++;
 
       if (item.file) {
-        // Ganti file: upload baru
-        const fileExt = item.file.name.split(".").pop();
-        const fileName = `${Date.now()}-chap-${i + 1}.${fileExt}`;
-        const filePath = `modules/${fileName}`;
-
-        const { error: uploadError } = await supabaseAdmin.storage
-          .from(BUCKET_NAME)
-          .upload(filePath, item.file);
-
-        if (uploadError) {
-          throw new Error(`Gagal upload chapter ${i + 1}: ${uploadError.message}`);
-        }
-
-        const { data: publicUrlData } = supabaseAdmin.storage
-          .from(BUCKET_NAME)
-          .getPublicUrl(filePath);
-
-        processedChapters.push({
-          chapter_id: i + 1,
-          title: item.title,
-          type: item.type,
-          url: publicUrlData.publicUrl,
-          total_pages: null, // file baru, total_pages dihitung ulang saat dibuka
-        });
-
-        chapterIdsToResetProgress.push(i + 1);
+        const url = await uploadChapterFile(item.file, `bab ${i + 1}`);
+        uploadedUrls.push(url);
+        processedChapters.push({ chapter_id: chapterId, title: item.title, type: item.type, url, total_pages: null });
+        if (previous) chapterIdsToResetProgress.push(chapterId);
       } else {
-        // Tidak ganti file: pertahankan URL & total_pages lama
+        if (!previous) throw new Error(`Bab ${i + 1} belum punya file.`);
         processedChapters.push({
-          chapter_id: i + 1,
+          chapter_id: chapterId,
           title: item.title,
           type: item.type,
-          url: item.existingUrl || "",
-          total_pages: item.existingTotalPages ?? null,
+          url: previous.url,
+          total_pages: previous.total_pages ?? null,
         });
       }
     }
 
-    // Hapus file lama yang sudah tidak dipakai lagi (chapter dihapus dari form,
-    // atau file-nya diganti dengan yang baru)
-    const newUrls = new Set(processedChapters.map((c) => c.url));
-    const urlsToDelete = previousChapters
-      .filter((c) => !newUrls.has(c.url))
-      .map((c) => {
-        const idx = c.url.indexOf(`${BUCKET_NAME}/`);
-        return idx >= 0 ? c.url.slice(idx + BUCKET_NAME.length + 1) : null;
-      })
-      .filter((p): p is string => !!p);
+    const update: Record<string, unknown> = {
+      title,
+      module_type: moduleType,
+      media_urls: processedChapters,
+      category,
+      is_published: isPublished === true,
+    };
+    if (current.category !== category) update.order_index = await nextOrderIndex(category);
 
-    if (urlsToDelete.length > 0) {
-      await supabaseAdmin.storage.from(BUCKET_NAME).remove(urlsToDelete);
-    }
-
-    const { error: dbError } = await supabaseAdmin
-      .from("training_modules")
-      .update({
-        title,
-        module_type: moduleType,
-        media_urls: processedChapters,
-        category,
-      })
-      .eq("id", moduleId);
-
+    const { error: dbError } = await supabaseAdmin.from("training_modules").update(update).eq("id", moduleId);
     if (dbError) {
       throw new Error(`Gagal memperbarui modul: ${dbError.message}`);
     }
 
-    // --- Sinkronkan progress agent dengan struktur modul yang baru ---
+    // File lama baru dihapus SETELAH database tersimpan.
+    const newUrls = new Set(processedChapters.map((c) => c.url));
+    await removeFiles(previousChapters.filter((c) => !newUrls.has(c.url)).map((c) => c.url));
 
-    // 1. Hapus progress untuk chapter yang sudah tidak ada lagi
-    //    (mis. modul dulu 5 chapter, sekarang tinggal 3).
-    //    Kalau dibiarkan, baris yatim ini membuat hitungan progress salah.
+    // Progres bab yang dihapus dari materi.
     const validChapterIds = processedChapters.map((c) => c.chapter_id);
     const { error: orphanError } = await supabaseAdmin
       .from("agent_progress")
       .delete()
       .eq("module_id", moduleId)
-      .not("chapter_id", "in", `(${validChapterIds.join(",")})`);
+      .not("chapter_id", "in", `(${validChapterIds.join(",") || "0"})`);
+    if (orphanError) console.error("Gagal membersihkan progress chapter lama:", orphanError.message);
 
-    if (orphanError) {
-      console.error("Gagal membersihkan progress chapter lama:", orphanError.message);
-    }
-
-    // 2. Reset progress chapter yang file materinya diganti — agent harus
-    //    membaca ulang materi baru, dan data halaman lama (mis. hal. 7 pada
-    //    dokumen yang kini hanya 6 halaman) tidak boleh ikut terbawa.
+    // Progres bab yang materinya diganti — agent membaca ulang.
     if (chapterIdsToResetProgress.length > 0) {
       const { error: resetError } = await supabaseAdmin
         .from("agent_progress")
         .delete()
         .eq("module_id", moduleId)
         .in("chapter_id", chapterIdsToResetProgress);
-
-      if (resetError) {
-        console.error("Gagal mereset progress chapter:", resetError.message);
-      }
+      if (resetError) console.error("Gagal mereset progress chapter:", resetError.message);
     }
 
-    return { success: true, message: "Modul pelatihan berhasil diperbarui." };
-  } catch (error: any) {
-    return { success: false, message: error.message || "Terjadi kesalahan saat memperbarui modul." };
+    return { success: true, message: "Materi berhasil diperbarui." };
+  } catch (error) {
+    await removeFiles(uploadedUrls);
+    return { success: false, message: errorMessage(error, "Terjadi kesalahan saat memperbarui modul.") };
   }
 }
 
 // ------------------------------------------------------------
-// Hapus modul (dan opsional file-nya di storage)
+// Draft <-> Terbit tanpa membuka form
 // ------------------------------------------------------------
-export async function deleteTrainingModule(moduleId: string, chapters: Chapter[]) {
+export async function setTrainingModulePublished(moduleId: string, isPublished: boolean) {
   try {
     await requireAdmin();
-    // Hapus file di storage dulu
-    const paths = chapters
-      .map((c) => {
-        const idx = c.url.indexOf(`${BUCKET_NAME}/`);
-        return idx >= 0 ? c.url.slice(idx + BUCKET_NAME.length + 1) : null;
-      })
-      .filter((p): p is string => !!p);
+    const { error } = await supabaseAdmin
+      .from("training_modules")
+      .update({ is_published: isPublished === true })
+      .eq("id", moduleId);
+    if (error) throw error;
+    return { success: true };
+  } catch (error) {
+    return { success: false, message: errorMessage(error, "Gagal mengubah status materi.") };
+  }
+}
 
-    if (paths.length > 0) {
-      await supabaseAdmin.storage.from(BUCKET_NAME).remove(paths);
+// ------------------------------------------------------------
+// Geser urutan materi di dalam sub-bagiannya
+// ------------------------------------------------------------
+export async function moveTrainingModule(moduleId: string, direction: "up" | "down") {
+  try {
+    await requireAdmin();
+    const { data: current, error: currentError } = await supabaseAdmin
+      .from("training_modules")
+      .select("category")
+      .eq("id", moduleId)
+      .single();
+    if (currentError) throw currentError;
+
+    const { data: siblings, error } = await supabaseAdmin
+      .from("training_modules")
+      .select("id")
+      .eq("category", current.category)
+      .order("order_index")
+      .order("created_at");
+    if (error) throw error;
+
+    const ids = siblings.map((s) => s.id);
+    const from = ids.indexOf(moduleId);
+    const to = direction === "up" ? from - 1 : from + 1;
+    if (from < 0 || to < 0 || to >= ids.length) return { success: true };
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+
+    for (let i = 0; i < ids.length; i++) {
+      const { error: updateError } = await supabaseAdmin
+        .from("training_modules")
+        .update({ order_index: i + 1 })
+        .eq("id", ids[i]);
+      if (updateError) throw updateError;
     }
+    return { success: true };
+  } catch (error) {
+    return { success: false, message: errorMessage(error, "Gagal mengubah urutan.") };
+  }
+}
+
+// ------------------------------------------------------------
+// Hapus modul beserta file-nya
+// ------------------------------------------------------------
+export async function deleteTrainingModule(moduleId: string) {
+  try {
+    await requireAdmin();
+    const { data: current, error: currentError } = await supabaseAdmin
+      .from("training_modules")
+      .select("media_urls")
+      .eq("id", moduleId)
+      .single();
+    if (currentError) throw new Error("Materi tidak ditemukan.");
 
     const { error } = await supabaseAdmin.from("training_modules").delete().eq("id", moduleId);
     if (error) throw error;
 
+    await removeFiles(((current.media_urls ?? []) as Chapter[]).map((c) => c.url));
     return { success: true };
-  } catch (error: any) {
-    return { success: false, message: error.message || "Gagal menghapus modul." };
+  } catch (error) {
+    return { success: false, message: errorMessage(error, "Gagal menghapus modul.") };
   }
 }

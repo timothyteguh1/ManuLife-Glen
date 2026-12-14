@@ -202,7 +202,8 @@ export async function getAgentsList() {
     // Ambil total modul training
     const { count: totalModules, error: modError } = await supabaseAdmin
       .from('training_modules')
-      .select('*', { count: 'exact', head: true });
+      .select('*', { count: 'exact', head: true })
+      .eq('is_published', true); // draft belum bisa dikerjakan agent
     if (modError) throw modError;
 
     // Ambil progress yang sudah selesai

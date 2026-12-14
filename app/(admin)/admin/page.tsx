@@ -9,11 +9,12 @@ import { ProfileMenu } from "@/components/shared/profile-menu";
 import { OverviewTab } from "@/components/admin/overview-tab";
 import { AgentsTab } from "@/components/admin/agents-tab";
 import { LmsTab } from "@/components/admin/lms-tab";
+import { CategoriesTab } from "@/components/admin/categories-tab";
 import { CalculatorAdminTab } from "@/components/admin/calculator-admin-tab";
 import { PdfTemplatesTab } from "@/components/admin/pdf-templates-tab";
 import { PlanTab } from "@/components/admin/plan-tab";
 
-type TabKey = "overview" | "agents" | "lms" | "calculator" | "pdf" | "plan";
+type TabKey = "overview" | "agents" | "lms" | "categories" | "calculator" | "pdf" | "plan";
 
 // Satu sumber daftar tab — dipakai bareng oleh nav desktop & sidebar HP,
 // jadi nambah/ganti tab cukup 1 tempat (dulu tab "Plan" sempat ketinggalan
@@ -22,6 +23,7 @@ const NAV_ITEMS: { key: TabKey; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "agents", label: "Manajemen Agen" },
   { key: "lms", label: "Materi Pelatihan" },
+  { key: "categories", label: "Kategori Materi" },
   { key: "calculator", label: "Kalkulator" },
   { key: "pdf", label: "Template PDF" },
   { key: "plan", label: "Aktivitas" },
@@ -48,7 +50,7 @@ export default function AdminDashboard() {
             <span className="text-sm font-medium text-slate-700 hidden sm:inline">One Vision</span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-500">
+          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-500">
             {NAV_ITEMS.map(({ key, label }) => (
               <button
                 key={key}
@@ -69,7 +71,7 @@ export default function AdminDashboard() {
               nggak peduli berapa banyak tab-nya nanti. */}
           <button
             onClick={() => setIsMenuOpen(true)}
-            className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
+            className="lg:hidden flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
             aria-label="Buka menu"
           >
             <Menu size={20} />
@@ -87,7 +89,7 @@ export default function AdminDashboard() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
               onClick={() => setIsMenuOpen(false)}
-              className="md:hidden fixed inset-0 bg-black/40 z-40"
+              className="lg:hidden fixed inset-0 bg-black/40 z-40"
             />
             <motion.aside
               key="sidebar"
@@ -95,7 +97,7 @@ export default function AdminDashboard() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-              className="md:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw] bg-white shadow-2xl flex flex-col"
+              className="lg:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw] bg-white shadow-2xl flex flex-col"
             >
               <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 shrink-0">
                 <div className="flex items-center gap-2">
@@ -134,7 +136,7 @@ export default function AdminDashboard() {
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard Admin</h2>
         </div>
 
-        {activeTab === "overview" ? <OverviewTab /> : activeTab === "agents" ? <AgentsTab /> : activeTab === "lms" ? <LmsTab /> : activeTab === "calculator" ? <CalculatorAdminTab /> : activeTab === "pdf" ? <PdfTemplatesTab /> : <PlanTab />}
+        {activeTab === "overview" ? <OverviewTab /> : activeTab === "agents" ? <AgentsTab /> : activeTab === "lms" ? <LmsTab /> : activeTab === "categories" ? <CategoriesTab /> : activeTab === "calculator" ? <CalculatorAdminTab /> : activeTab === "pdf" ? <PdfTemplatesTab /> : <PlanTab />}
 
       </main>
     </div>
