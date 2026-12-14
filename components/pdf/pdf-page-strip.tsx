@@ -97,7 +97,7 @@ export function PdfPageStrip({
               {/* pointer-events-none: thumbnail murni gambar, semua klik
                   ditangani pembungkus di atasnya. */}
               <div className="pointer-events-none">
-                <PdfPageView page={page} scale={THUMB_SCALE} />
+                <PdfPageView page={page} scale={THUMB_SCALE} preview />
               </div>
             </div>
 

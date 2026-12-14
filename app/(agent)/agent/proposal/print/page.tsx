@@ -40,15 +40,33 @@ function ProposalPrintContent() {
         return;
       }
 
-      // Data kalkulasi dititipkan tab sebelumnya. Kalau tidak ada
-      // (mis. halaman ini dibuka/di-refresh langsung), template tetap
-      // dirender — hanya placeholder & tabel hasil yang kosong.
+      // Data kalkulasi dititipkan tab pembuka lewat sessionStorage.
+      // Kalau TIDAK ADA (URL cetak dibuka di tab baru, dari history atau
+      // bookmark), JANGAN mencetak. Dulu template tetap dirender dan tabel
+      // hasil diam-diam terisi angka premi contoh yang tampak asli — proposal
+      // nasabah bisa keluar dengan angka yang bukan miliknya.
       let payload: PdfExportContext | null = null;
       try {
         const raw = sessionStorage.getItem(PDF_EXPORT_STORAGE_KEY);
         if (raw) payload = JSON.parse(raw) as PdfExportContext;
       } catch {
         payload = null;
+      }
+
+      if (!payload || !payload.result) {
+        setError(
+          "Data kalkulasi tidak ditemukan. Proposal hanya bisa dicetak langsung dari Kalkulator — hitung ulang premi nasabah, lalu tekan Export PDF lagi."
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      if (payload.templateId && payload.templateId !== templateId) {
+        setError(
+          "Data kalkulasi tidak cocok dengan template ini. Silakan export ulang dari Kalkulator."
+        );
+        setIsLoading(false);
+        return;
       }
 
       const template = await fetchTemplateWithPages(templateId);

@@ -269,7 +269,7 @@ export function PdfCanvas({
       // Klik di area kosong halaman = batal pilih.
       onPointerDown={() => onSelect(null)}
     >
-      <PdfPageView page={page} scale={scale} />
+      <PdfPageView page={page} scale={scale} preview />
 
       {/* Halaman kosong terlihat seperti kertas putih polos tanpa
           penanda — admin baru bisa mengira halamannya "tidak ada".

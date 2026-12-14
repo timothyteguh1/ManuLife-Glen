@@ -321,8 +321,16 @@ const SAMPLE_CALCULATION_ROWS: CalculationTableRow[] = [
   },
 ];
 
-export function buildCalculationTableRows(result: PremiCalculatorResult | null): CalculationTableRow[] {
-  if (!result) return SAMPLE_CALCULATION_ROWS;
+// `preview` HARUS diminta eksplisit (hanya editor admin & thumbnail).
+// Dulu fungsi ini otomatis mengembalikan contoh setiap kali result kosong —
+// akibatnya halaman cetak agent yang dibuka tanpa data (tab baru, history,
+// bookmark) mencetak angka premi CONTOH yang tampak asli ke proposal nasabah.
+// Sekarang tanpa preview, data kosong = tabel kosong, tidak pernah karangan.
+export function buildCalculationTableRows(
+  result: PremiCalculatorResult | null,
+  options: { preview?: boolean } = {}
+): CalculationTableRow[] {
+  if (!result) return options.preview ? SAMPLE_CALCULATION_ROWS : [];
 
   // Susun per-plan jadi map { masaPertanggungan: row } supaya mudah
   // dicocokkan ke baris tabel gabungan — pola sama dengan rowsByPlan

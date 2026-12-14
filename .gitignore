@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# state lokal Supabase CLI (project-ref, pooler-url, versi) — bukan kode
+supabase/.temp/

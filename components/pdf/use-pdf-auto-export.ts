@@ -64,6 +64,7 @@ export function usePdfAutoExport() {
       values: ctx.values,
       result: ctx.result,
       agentName: profile?.full_name || "",
+      templateId: template.id,
     };
 
     // sessionStorage tab baru otomatis disalin dari tab pembuka (berlaku

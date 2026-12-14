@@ -249,6 +249,10 @@ export interface PdfExportContext {
   values: DynamicFormValues; // input form agent (clientName, clientAge, dst)
   result: PremiCalculatorResult | null;
   agentName: string;
+  // Template yang dituju saat export. Dicocokkan di halaman cetak supaya
+  // data kalkulasi tidak tertempel ke template lain (mis. URL cetak lama
+  // dari history dibuka setelah agent menghitung untuk nasabah berbeda).
+  templateId?: string;
 }
 
 // ============================================================

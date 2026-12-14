@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/requireAdmin";
 import type { Prospect, ProspectWithAgent } from "@/types";
 
 // Menggunakan Service Role Key agar Admin bisa membuat user tanpa ter-logout
@@ -15,8 +16,24 @@ const supabaseAdmin = createClient(
   }
 );
 
+// Target reset/edit/hapus HARUS akun berperan agent. Tanpa ini, admin yang
+// salah klik (atau ID yang dimanipulasi di request) bisa mereset password
+// atau menghapus akun ADMIN lain — termasuk dirinya sendiri, lalu terkunci
+// di luar portal. Sengaja TIDAK di-export: fungsi yang tidak di-export di
+// file "use server" tidak menjadi endpoint yang bisa dipanggil dari luar.
+async function assertTargetIsAgent(agentId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("profiles")
+    .select("role")
+    .eq("id", agentId)
+    .single();
+  if (error || !data) throw new Error("Akun agent tidak ditemukan.");
+  if (data.role !== "agent") throw new Error("Aksi ini hanya untuk akun agent.");
+}
+
 export async function registerNewAgent(email: string, password: string, fullName: string) {
   try {
+    await requireAdmin();
     // 1. Buat User Authentication di Supabase
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: email,
@@ -50,6 +67,7 @@ export async function registerNewAgent(email: string, password: string, fullName
 
 export async function getOverviewData() {
   try {
+    await requireAdmin();
     // 1. Ambil semua agen
     const { data: agents, error: agentsError } = await supabaseAdmin
       .from('profiles')
@@ -148,6 +166,7 @@ export async function getOverviewData() {
 // ------------------------------------------------------------
 export async function getAllProspects(): Promise<{ success: boolean; data?: ProspectWithAgent[]; message?: string }> {
   try {
+    await requireAdmin();
     const { data, error } = await supabaseAdmin
       .from('prospects')
       .select('*, profiles(full_name), insurance_products(name)')
@@ -172,6 +191,7 @@ export async function getAllProspects(): Promise<{ success: boolean; data?: Pros
 
 export async function getAgentsList() {
   try {
+    await requireAdmin();
     // Ambil agen
     const { data: agents, error: agentsError } = await supabaseAdmin
       .from('profiles')
@@ -229,6 +249,8 @@ export async function getAgentsList() {
 // ------------------------------------------------------------
 export async function resetAgentPassword(agentId: string, newPassword: string) {
   try {
+    await requireAdmin();
+    await assertTargetIsAgent(agentId);
     if (newPassword.length < 8) {
       throw new Error("Password baru minimal 8 karakter.");
     }
@@ -253,6 +275,8 @@ export async function updateAgentProfile(
   data: { full_name?: string; agency_team?: string; phone_number?: string }
 ) {
   try {
+    await requireAdmin();
+    await assertTargetIsAgent(agentId);
     const { error } = await supabaseAdmin.from("profiles").update(data).eq("id", agentId);
     if (error) throw error;
 
@@ -267,6 +291,8 @@ export async function updateAgentProfile(
 // ------------------------------------------------------------
 export async function deleteAgent(agentId: string) {
   try {
+    await requireAdmin();
+    await assertTargetIsAgent(agentId);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(agentId);
     if (error) throw new Error(error.message);
 

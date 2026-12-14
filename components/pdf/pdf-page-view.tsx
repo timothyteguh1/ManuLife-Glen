@@ -28,13 +28,17 @@ interface PdfPageViewProps {
   // Data agent untuk mengisi placeholder & tabel kalkulasi. null saat
   // di editor admin (placeholder tampil apa adanya sebagai {{token}}).
   ctx?: PdfExportContext | null;
+  // true HANYA di editor admin & thumbnail: tabel hasil kalkulasi diisi
+  // angka contoh supaya admin bisa mengatur tata letaknya. Default false —
+  // halaman cetak agent tidak pernah boleh menampilkan angka contoh.
+  preview?: boolean;
   // Pengecilan tampilan (1 = ukuran cetak asli). Dipakai untuk zoom
   // editor & thumbnail. Tidak mengubah data, murni visual.
   scale?: number;
   className?: string;
 }
 
-export function PdfPageView({ page, ctx = null, scale = 1, className }: PdfPageViewProps) {
+export function PdfPageView({ page, ctx = null, preview = false, scale = 1, className }: PdfPageViewProps) {
   return (
     // Pembungkus luar mengambil ruang layout sesuai ukuran TERSKALA,
     // supaya halaman yang di-zoom tidak menyisakan ruang kosong.
@@ -62,7 +66,7 @@ export function PdfPageView({ page, ctx = null, scale = 1, className }: PdfPageV
         } as CSSProperties}
       >
         {page.elements.map((element) => (
-          <PdfElementView key={element.id} element={element} ctx={ctx} />
+          <PdfElementView key={element.id} element={element} ctx={ctx} preview={preview} />
         ))}
       </div>
     </div>
@@ -75,9 +79,11 @@ export function PdfPageView({ page, ctx = null, scale = 1, className }: PdfPageV
 function PdfElementView({
   element,
   ctx,
+  preview,
 }: {
   element: PdfElement;
   ctx: PdfExportContext | null;
+  preview: boolean;
 }) {
   const box: CSSProperties = {
     position: "absolute",
@@ -193,7 +199,7 @@ function PdfElementView({
         // yang sempat kejadian pas testing. Lebar tetap dari element.width.
         return (
           <div style={{ ...box, height: "auto" }}>
-            <CalculationResultTable fontSize={element.fontSize} ctx={ctx} />
+            <CalculationResultTable fontSize={element.fontSize} ctx={ctx} preview={preview} />
           </div>
         );
       }
@@ -380,11 +386,13 @@ function CalculationCell({ value }: { value: CalculationCellValue }) {
 function CalculationResultTable({
   fontSize,
   ctx,
+  preview,
 }: {
   fontSize: number;
   ctx: PdfExportContext | null;
+  preview: boolean;
 }) {
-  const rows = buildCalculationTableRows(ctx?.result ?? null);
+  const rows = buildCalculationTableRows(ctx?.result ?? null, { preview });
   const colWidths = computeValueColumnWidths(rows);
 
   return (

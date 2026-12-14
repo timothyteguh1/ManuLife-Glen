@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/requireAdmin";
 import type { Chapter, ChapterType } from "@/types";
 
 const supabaseAdmin = createClient(
@@ -32,6 +33,7 @@ export async function createTrainingModule(
   orderIndex: number = 0
 ) {
   try {
+    await requireAdmin();
     const processedChapters: Chapter[] = [];
 
     for (let i = 0; i < chaptersInput.length; i++) {
@@ -104,6 +106,7 @@ export async function updateTrainingModule(
   previousChapters: Chapter[]
 ) {
   try {
+    await requireAdmin();
     const processedChapters: Chapter[] = [];
     // chapter_id yang materinya berubah (file diganti) -> progress agent
     // untuk chapter tsb harus di-reset karena materinya sudah tidak sama.
@@ -221,6 +224,7 @@ export async function updateTrainingModule(
 // ------------------------------------------------------------
 export async function deleteTrainingModule(moduleId: string, chapters: Chapter[]) {
   try {
+    await requireAdmin();
     // Hapus file di storage dulu
     const paths = chapters
       .map((c) => {
