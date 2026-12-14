@@ -151,12 +151,16 @@ export function LmsTab() {
 
   const handleDelete = async (mod: TrainingModule) => {
     if (!confirm(`Hapus modul "${mod.title}"? Semua file di dalamnya akan ikut terhapus.`)) return;
+    // Pesan status dipakai bersama form unggah — tanpa ini pesan lama
+    // ("berhasil diunggah") tetap tampil setelah modul dihapus.
+    setStatusMsg({ type: "", text: "" });
     const result = await deleteTrainingModule(mod.id, mod.media_urls);
     if (result.success) {
       if (editingModuleId === mod.id) resetForm();
+      setStatusMsg({ type: "success", text: `Modul "${mod.title}" berhasil dihapus.` });
       loadModules();
     } else {
-      alert(result.message);
+      setStatusMsg({ type: "error", text: result.message || "Gagal menghapus modul." });
     }
   };
 

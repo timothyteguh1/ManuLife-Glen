@@ -37,11 +37,21 @@ export const loginUser = async (email: string, password: string) => {
 
     const { data: profileData, error: profileError } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, is_active")
       .eq("id", authData.user.id)
       .single();
 
-    if (profileError) throw profileError;
+    // Akun tanpa profil atau yang dinonaktifkan admin tidak boleh masuk —
+    // sesi yang baru terbentuk langsung ditutup lagi. (proxy.ts menjaga
+    // hal yang sama untuk sesi yang sudah ada.)
+    if (profileError || !profileData || profileData.is_active === false) {
+      await supabase.auth.signOut();
+      throw new Error(
+        profileData?.is_active === false
+          ? "Akun Anda sudah dinonaktifkan. Hubungi admin agensi."
+          : "Akun belum terdaftar di portal. Hubungi admin agensi."
+      );
+    }
 
     return { 
       success: true, 
@@ -83,9 +93,11 @@ export const logoutUser = async () => {
 // ------------------------------------------------------------
 export const requestPasswordReset = async (email: string) => {
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    // Tanpa redirectTo: template email "Reset password" di Supabase hanya
+    // berisi KODE ({{ .Token }}), tidak ada link — kode diketik di halaman
+    // /forgot-password. Halaman /reset-password (alur link lama) sudah
+    // dihapus karena tidak pernah terpakai lagi.
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
 
     if (error) throw new Error(translateAuthError(error.message));
 
@@ -154,20 +166,16 @@ export const verifyResetOtp = async (email: string, token: string) => {
 };
 
 // ------------------------------------------------------------
-// Dengarkan momen Supabase mengenali link reset dari email sebagai
-// valid ("sesi recovery"). Dipakai halaman /reset-password buat
-// membedakan: user beneran datang dari link email yang sah (event ini
-// kepicu) vs cuma buka URL-nya langsung tanpa token yang valid (event
-// ini TIDAK PERNAH kepicu — pemanggil yang bertanggung jawab kasih
-// timeout sendiri kalau mau anggap itu "link tidak berlaku").
-//
-// Sengaja bukan supabase.auth.getSession() biasa — sesi LOGIN NORMAL
-// (bukan dari link reset) juga bakal punya session, tapi event
-// PASSWORD_RECOVERY spesifik cuma kepicu buat token reset yang sah.
+// Login dengan Google. Hanya mengarahkan ke Google — pemeriksaan
+// "email ini agent terdaftar atau bukan" dilakukan di server, di
+// app/auth/callback/route.ts, bukan di sini (kode klien bisa diakali).
 // ------------------------------------------------------------
-export const onPasswordRecovery = (callback: () => void) => {
-  const { data } = supabase.auth.onAuthStateChange((event) => {
-    if (event === "PASSWORD_RECOVERY") callback();
+export const signInWithGoogle = async () => {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${window.location.origin}/auth/callback` },
   });
-  return () => data.subscription.unsubscribe();
+  return error
+    ? { success: false, message: "Gagal membuka login Google. Coba lagi." }
+    : { success: true };
 };

@@ -254,9 +254,17 @@ export default function PlanPage() {
                     className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                   >
                     <option value="">Belum ditentukan</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
+                    {/* Produk nonaktif tidak ditawarkan untuk prospek baru —
+                        kecuali sudah terpilih di prospek yang sedang diedit,
+                        supaya pilihannya tidak hilang diam-diam. */}
+                    {products
+                      .filter((p) => p.is_active || p.id === productId)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                          {!p.is_active ? " (nonaktif)" : ""}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <div>

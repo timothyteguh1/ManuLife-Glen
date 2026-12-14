@@ -1,26 +1,30 @@
 "use client";
 
-import { AuthSwitch } from "@/components/ui/auth-switch";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
+import { AuthSwitch } from "@/components/ui/auth-switch";
 
-export default function LoginPage() {
+// ?error=... dikirim proxy.ts (akun nonaktif / tidak terdaftar) dan
+// callback login Google — diteruskan ke form supaya pesannya tampil.
+function LoginContent() {
+  const errorCode = useSearchParams().get("error");
   return (
     <motion.div
-      // 1. Kondisi awal sebelum muncul (Kecil & Transparan)
       initial={{ scale: 0.95, opacity: 0 }}
-      
-      // 2. Kondisi akhir saat muncul (Ukuran Normal 100% & Terlihat)
       animate={{ scale: 1, opacity: 1 }}
-      
-      // 3. Gaya animasi: Spring (Memantul seperti pegas)
-      transition={{ 
-        type: "spring", 
-        stiffness: 260, 
-        damping: 20,
-        duration: 0.6 
-      }}
+      transition={{ type: "spring", stiffness: 260, damping: 20, duration: 0.6 }}
     >
-      <AuthSwitch />
+      <AuthSwitch key={errorCode ?? ""} errorCode={errorCode} />
     </motion.div>
+  );
+}
+
+export default function LoginPage() {
+  // useSearchParams butuh Suspense boundary di App Router.
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
   );
 }

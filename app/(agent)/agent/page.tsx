@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { BookOpen, CheckCircle2, Clock, Trophy } from 'lucide-react';
 
 import { fetchModules } from '@/controllers/agentController';
+import { fetchMyProfile } from '@/controllers/profileController';
 import { supabase } from '@/lib/supabase';
 import type { TrainingModule } from '@/types';
 
@@ -33,11 +34,16 @@ const cardVariants = {
 export default function AgentDashboard() {
   const [modules, setModules] = useState<ModuleCardData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Nama depan agent dari tabel profiles — dulu sapaannya teks tetap
+  // "Agen MDLA" untuk semua orang.
+  const [firstName, setFirstName] = useState('');
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
 
-    const rawModules: TrainingModule[] = await fetchModules();
+    const [rawModules, profile]: [TrainingModule[], Awaited<ReturnType<typeof fetchMyProfile>>] =
+      await Promise.all([fetchModules(), fetchMyProfile()]);
+    setFirstName(profile?.full_name?.trim().split(/\s+/)[0] ?? '');
 
     const { data: userData } = await supabase.auth.getUser();
     const agentId = userData.user?.id;
@@ -95,7 +101,7 @@ export default function AgentDashboard() {
         className="bg-white dark:bg-zinc-900 rounded-2xl p-6 md:p-8 shadow-border flex flex-col md:flex-row items-center justify-between gap-6"
       >
         <div className="space-y-2 text-center md:text-left w-full md:w-1/2">
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Halo, Agen MDLA! 👋</h1>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{firstName ? `Halo, ${firstName}!` : 'Halo!'} 👋</h1>
           <p className="text-muted-foreground text-sm md:text-base">
             Mari tingkatkan skill dan pemahaman Anda tentang produk. Selesaikan semua modul untuk memaksimalkan potensi penjualan Anda.
           </p>
