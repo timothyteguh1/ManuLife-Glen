@@ -21,8 +21,17 @@ export async function GET(request: NextRequest) {
 
   const toLogin = (reason: string) => NextResponse.redirect(`${origin}/login?error=${reason}`);
 
-  // Pengguna membatalkan di layar Google, atau provider menolak.
-  if (!code) return toLogin(searchParams.get("error") ? "google_batal" : "google_gagal");
+  if (!code) {
+    // Pendaftaran publik dimatikan → Supabase menolak email Google yang
+    // belum terdaftar SEBELUM akun dibuat, dan mengirim error ke sini.
+    const errorCode = searchParams.get("error_code") ?? "";
+    const description = (searchParams.get("error_description") ?? "").toLowerCase();
+    if (errorCode === "signup_disabled" || description.includes("signup")) {
+      return toLogin("tidak_terdaftar");
+    }
+    // Pengguna membatalkan di layar Google, atau provider menolak.
+    return toLogin(searchParams.get("error") ? "google_batal" : "google_gagal");
+  }
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
