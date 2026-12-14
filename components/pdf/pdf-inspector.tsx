@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Loader2, Trash2, Upload } from "lucide-react";
+import { Copy, Loader2, Trash2, Upload } from "lucide-react";
 import type { PdfElement, PdfPageType, PdfTemplatePage } from "@/types";
 import { PAGE_HEIGHT, PAGE_WIDTH, PLACEHOLDER_TOKENS, clampPosition, clampSize } from "@/lib/pdfTemplate";
 import { uploadPdfAsset } from "@/controllers/pdfTemplateController";
@@ -72,6 +72,7 @@ interface PdfInspectorProps {
   element: PdfElement | null;
   onChangeElement: (id: string, patch: Partial<PdfElement>) => void;
   onDeleteElement: (id: string) => void;
+  onDuplicateElement?: (id: string) => void;
   onChangePage: (patch: Partial<PdfTemplatePage>) => void;
   selectedId: string | null;
   onSelectElement: (id: string) => void;
@@ -88,6 +89,7 @@ export function PdfInspector({
   element,
   onChangeElement,
   onDeleteElement,
+  onDuplicateElement,
   onChangePage,
   selectedId,
   onSelectElement,
@@ -182,14 +184,28 @@ export function PdfInspector({
                     ? "Bentuk"
                     : "Tabel"}
             </h4>
-            <button
-              type="button"
-              onClick={() => onDeleteElement(element.id)}
-              className="p-1 text-slate-400 hover:text-red-500 transition-colors"
-              title="Hapus elemen"
-            >
-              <Trash2 size={14} />
-            </button>
+            <div className="flex items-center gap-0.5">
+              {onDuplicateElement && (
+                <button
+                  type="button"
+                  onClick={() => onDuplicateElement(element.id)}
+                  aria-label="Duplikat elemen"
+                  title="Duplikat elemen (Ctrl/⌘+D)"
+                  className="p-1 pointer-coarse:p-2.5 text-slate-400 hover:text-primary transition-colors"
+                >
+                  <Copy size={14} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onDeleteElement(element.id)}
+                aria-label="Hapus elemen"
+                className="p-1 pointer-coarse:p-2.5 text-slate-400 hover:text-red-500 transition-colors"
+                title="Hapus elemen (Delete)"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
           </div>
 
           {/* Posisi & ukuran — sama untuk semua jenis elemen. X/Y lewat

@@ -20,7 +20,16 @@ import {
   Undo2,
 } from "lucide-react";
 import type { PdfElement, PdfElementType, PdfTemplatePage } from "@/types";
-import { collectImageUrls, createElement, createPage, PAGE_HEIGHT, PAGE_WIDTH } from "@/lib/pdfTemplate";
+import {
+  clampPosition,
+  collectImageUrls,
+  createElement,
+  createPage,
+  generateElementId,
+  GRID_SIZE,
+  PAGE_HEIGHT,
+  PAGE_WIDTH,
+} from "@/lib/pdfTemplate";
 import {
   deletePdfAsset,
   fetchTemplateWithPages,
@@ -459,6 +468,112 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
     },
     [activeIndex, mutatePages]
   );
+
+  // --- Salin / tempel / duplikat elemen ---
+  // Papan klip internal (bukan clipboard sistem): cukup untuk memindahkan
+  // elemen antar halaman template yang sama, dan tidak butuh izin browser.
+  const clipboardRef = useRef<PdfElement | null>(null);
+
+  // Menaruh salinan elemen di halaman aktif, bergeser 16px supaya tidak
+  // menumpuk persis di atas aslinya (dan tetap di dalam halaman).
+  const insertCopy = useCallback(
+    (source: PdfElement) => {
+      const offset = GRID_SIZE * 2;
+      const box = clampPosition({
+        x: source.x + offset,
+        y: source.y + offset,
+        width: source.width,
+        height: source.height,
+      });
+      const copy = {
+        ...structuredClone(source),
+        ...box,
+        id: generateElementId(),
+      } as PdfElement;
+      mutatePages((prev) =>
+        prev.map((page, i) =>
+          i === activeIndex ? { ...page, elements: [...page.elements, copy] } : page
+        )
+      );
+      setSelectedId(copy.id);
+      return copy;
+    },
+    [activeIndex, mutatePages]
+  );
+
+  const duplicateElement = useCallback(
+    (id: string) => {
+      const source = pagesRef.current[activeIndex]?.elements.find((el) => el.id === id);
+      if (source) insertCopy(source);
+    },
+    [activeIndex, insertCopy]
+  );
+
+  // Panah = geser 1px, Shift+panah = geser 8px (satu kotak grid).
+  // Tekanan beruntun digabung jadi satu langkah undo (coalesceKey sama).
+  const nudgeElement = useCallback(
+    (id: string, dx: number, dy: number) => {
+      const el = pagesRef.current[activeIndex]?.elements.find((item) => item.id === id);
+      if (!el) return;
+      const box = clampPosition({ x: el.x + dx, y: el.y + dy, width: el.width, height: el.height });
+      if (box.x === el.x && box.y === el.y) return;
+      patchElement(id, { x: box.x, y: box.y }, `nudge:${id}`);
+    },
+    [activeIndex, patchElement]
+  );
+
+  // Shortcut elemen: panah (geser), Ctrl/⌘+D (duplikat), Ctrl/⌘+C / V
+  // (salin/tempel). Delete & Escape ditangani di pdf-canvas.tsx.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      const mod = event.metaKey || event.ctrlKey;
+      const key = event.key.toLowerCase();
+
+      if (mod && key === "v" && clipboardRef.current) {
+        event.preventDefault();
+        insertCopy(clipboardRef.current);
+        // Tempel berkali-kali = tiap salinan bergeser lagi dari yang terakhir.
+        const pasted = pagesRef.current[activeIndex]?.elements.at(-1);
+        if (pasted) clipboardRef.current = pasted;
+        return;
+      }
+
+      if (!selectedId) return;
+      const selected = pagesRef.current[activeIndex]?.elements.find((el) => el.id === selectedId);
+      if (!selected) return;
+
+      if (mod && key === "c") {
+        // Jangan bajak Ctrl+C kalau admin sedang menyorot teks biasa.
+        if (window.getSelection()?.toString()) return;
+        event.preventDefault();
+        clipboardRef.current = structuredClone(selected);
+        return;
+      }
+      if (mod && key === "d") {
+        event.preventDefault();
+        insertCopy(selected);
+        return;
+      }
+
+      const step = event.shiftKey ? GRID_SIZE : 1;
+      const arrows: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const delta = arrows[event.key];
+      if (delta && !mod) {
+        event.preventDefault();
+        nudgeElement(selectedId, delta[0], delta[1]);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex, selectedId, insertCopy, nudgeElement]);
 
   // --- Layer (urutan tumpuk elemen) ---
   // Urutan tumpuk = urutan array `page.elements` itu sendiri (index
@@ -924,6 +1039,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
               element={selectedElement}
               onChangeElement={patchElement}
               onDeleteElement={deleteElement}
+              onDuplicateElement={duplicateElement}
               onChangePage={patchActivePage}
               selectedId={selectedId}
               onSelectElement={setSelectedId}
@@ -1003,6 +1119,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
             element={selectedElement}
             onChangeElement={patchElement}
             onDeleteElement={deleteElement}
+            onDuplicateElement={duplicateElement}
             onChangePage={patchActivePage}
             selectedId={selectedId}
             onSelectElement={setSelectedId}
