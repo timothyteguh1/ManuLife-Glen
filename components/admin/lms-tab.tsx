@@ -11,6 +11,7 @@ import {
 } from "@/controllers/lmsAdminController";
 import { fetchModules } from "@/controllers/agentController";
 import type { TrainingModule, ChapterType } from "@/types";
+import { TRAINING_SECTIONS, categoryLabel, type TrainingCategory } from "@/lib/trainingCategories";
 
 interface ChapterFormRow {
   chapter_id?: number; // ada isinya kalau ini chapter existing (mode edit)
@@ -26,6 +27,7 @@ const emptyChapter: ChapterFormRow = { title: "", type: "pdf", file: null };
 export function LmsTab() {
   const [editingModuleId, setEditingModuleId] = useState<string | null>(null);
   const [moduleTitle, setModuleTitle] = useState("");
+  const [category, setCategory] = useState<TrainingCategory>("produk");
   const [chapters, setChapters] = useState<ChapterFormRow[]>([{ ...emptyChapter }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: string; text: string }>({ type: "", text: "" });
@@ -49,6 +51,7 @@ export function LmsTab() {
   const resetForm = () => {
     setEditingModuleId(null);
     setModuleTitle("");
+    setCategory("produk");
     setChapters([{ ...emptyChapter }]);
     setStatusMsg({ type: "", text: "" });
   };
@@ -56,6 +59,7 @@ export function LmsTab() {
   const startEdit = (mod: TrainingModule) => {
     setEditingModuleId(mod.id);
     setModuleTitle(mod.title);
+    setCategory(mod.category ?? "produk");
     setChapters(
       mod.media_urls.map((c) => ({
         chapter_id: c.chapter_id,
@@ -119,7 +123,8 @@ export function LmsTab() {
           existingUrl: c.existingUrl || null,
           existingTotalPages: c.existingTotalPages ?? null,
         })),
-        original?.media_urls || []
+        original?.media_urls || [],
+        category
       );
 
       if (result.success) {
@@ -134,7 +139,8 @@ export function LmsTab() {
         moduleTitle,
         moduleType,
         chapters.map((c) => ({ title: c.title, type: c.type, file: c.file as File })),
-        existingModules.length
+        existingModules.length,
+        category
       );
 
       if (result.success) {
@@ -201,6 +207,29 @@ export function LmsTab() {
             onChange={(e) => setModuleTitle(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
           />
+        </div>
+
+        {/* Menentukan di menu mana materi ini muncul untuk agent. */}
+        <div className="space-y-2">
+          <label htmlFor="lms-category" className="text-sm font-semibold text-slate-700">
+            Kategori (menu di sisi agent)
+          </label>
+          <select
+            id="lms-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as TrainingCategory)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+          >
+            {TRAINING_SECTIONS.map((section) => (
+              <optgroup key={section.key} label={section.label}>
+                {section.categories.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
         </div>
 
         <div className="space-y-4 pt-4 border-t border-slate-100">
@@ -347,6 +376,7 @@ export function LmsTab() {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-800 truncate">{mod.title}</p>
                   <p className="text-xs text-slate-400">
+                    <span className="font-semibold text-primary">{categoryLabel(mod.category)}</span> ·{" "}
                     {mod.media_urls.length} chapter ·{" "}
                     {mod.media_urls.filter((c) => c.type === "pdf").length} PDF,{" "}
                     {mod.media_urls.filter((c) => c.type === "video").length} Video

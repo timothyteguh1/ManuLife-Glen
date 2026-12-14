@@ -28,6 +28,7 @@ import {
   updateVideoProgress,
 } from "@/controllers/agentController";
 import type { ModuleWithProgress, Chapter } from "@/types";
+import { sectionOfCategory } from "@/lib/trainingCategories";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
@@ -127,7 +128,8 @@ export default function LmsReader() {
       {!isFullscreen && (
         <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-slate-200 px-4 py-3 flex items-center justify-between">
           <Link
-            href="/agent"
+            // Kembali ke menu asal materi (Pelatihan / Alat Penjualan / Alat Perekrutan).
+            href={sectionOfCategory(moduleData.category).href}
             className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors"
           >
             <ArrowLeft size={16} /> <span className="hidden sm:inline">Kembali</span>

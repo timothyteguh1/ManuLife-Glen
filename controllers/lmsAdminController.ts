@@ -3,6 +3,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/requireAdmin";
 import type { Chapter, ChapterType } from "@/types";
+import { isTrainingCategory } from "@/lib/trainingCategories";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,10 +31,12 @@ export async function createTrainingModule(
   title: string,
   moduleType: "slide" | "video",
   chaptersInput: ChapterInput[],
-  orderIndex: number = 0
+  orderIndex: number = 0,
+  category: string = "produk"
 ) {
   try {
     await requireAdmin();
+    if (!isTrainingCategory(category)) throw new Error("Kategori materi tidak dikenal.");
     const processedChapters: Chapter[] = [];
 
     for (let i = 0; i < chaptersInput.length; i++) {
@@ -69,6 +72,7 @@ export async function createTrainingModule(
         module_type: moduleType,
         media_urls: processedChapters,
         order_index: orderIndex,
+        category,
       },
     ]);
 
@@ -103,10 +107,12 @@ export async function updateTrainingModule(
   title: string,
   moduleType: "slide" | "video",
   chaptersInput: ChapterUpdateInput[],
-  previousChapters: Chapter[]
+  previousChapters: Chapter[],
+  category: string = "produk"
 ) {
   try {
     await requireAdmin();
+    if (!isTrainingCategory(category)) throw new Error("Kategori materi tidak dikenal.");
     const processedChapters: Chapter[] = [];
     // chapter_id yang materinya berubah (file diganti) -> progress agent
     // untuk chapter tsb harus di-reset karena materinya sudah tidak sama.
@@ -175,6 +181,7 @@ export async function updateTrainingModule(
         title,
         module_type: moduleType,
         media_urls: processedChapters,
+        category,
       })
       .eq("id", moduleId);
 

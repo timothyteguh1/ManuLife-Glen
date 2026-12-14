@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, Calculator, Target, Menu, X } from 'lucide-react';
+import { House, GraduationCap, Presentation, UserPlus, Calculator, Target, Menu, X } from 'lucide-react';
 import { ProfileMenu } from '@/components/shared/profile-menu';
 
 export default function AgentNavbar() {
@@ -12,9 +12,13 @@ export default function AgentNavbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const navLinks = [
-    { name: 'Dashboard LMS', href: '/agent', icon: LayoutDashboard },
-    { name: 'Kalkulator Premi', href: '/agent/calculator', icon: Calculator },
-    { name: 'Plan', href: '/agent/plan', icon: Target },
+    { name: 'Beranda', href: '/agent', icon: House },
+    { name: 'Pelatihan Agen', href: '/agent/pelatihan', icon: GraduationCap },
+    { name: 'Alat Penjualan', href: '/agent/alat-penjualan', icon: Presentation },
+    { name: 'Alat Perekrutan', href: '/agent/alat-perekrutan', icon: UserPlus },
+    { name: 'Kalkulator', href: '/agent/calculator', icon: Calculator },
+    // "Plan" di blueprint klien bernama Aktivitas (cabang Admin Agen).
+    { name: 'Aktivitas', href: '/agent/plan', icon: Target },
   ];
 
   return (
@@ -29,7 +33,7 @@ export default function AgentNavbar() {
             <span className="font-bold text-lg hidden sm:block">One Vision</span>
           </div>
 
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               const Icon = link.icon;
@@ -37,7 +41,7 @@ export default function AgentNavbar() {
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors duration-300 ${
+                  className={`flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors duration-300 ${
                     isActive
                       ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -58,7 +62,7 @@ export default function AgentNavbar() {
           {/* Hamburger — hanya tampil di bawah breakpoint md, tempat menu disembunyikan */}
           <button
             onClick={() => setIsMenuOpen((v) => !v)}
-            className="md:hidden flex items-center justify-center w-9 h-9 rounded-full text-muted-foreground hover:bg-muted transition-colors"
+            className="lg:hidden flex items-center justify-center w-9 h-9 rounded-full text-muted-foreground hover:bg-muted transition-colors"
             aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
           >
             {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -78,7 +82,7 @@ export default function AgentNavbar() {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-            className="md:hidden overflow-hidden border-t border-border/40 bg-background/95 backdrop-blur-xl"
+            className="lg:hidden overflow-hidden border-t border-border/40 bg-background/95 backdrop-blur-xl"
           >
             <div className="px-4 py-3 space-y-1">
               {navLinks.map((link) => {

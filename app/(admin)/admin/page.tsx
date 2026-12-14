@@ -24,7 +24,7 @@ const NAV_ITEMS: { key: TabKey; label: string }[] = [
   { key: "lms", label: "Materi Pelatihan" },
   { key: "calculator", label: "Kalkulator" },
   { key: "pdf", label: "Template PDF" },
-  { key: "plan", label: "Plan" },
+  { key: "plan", label: "Aktivitas" },
 ];
 
 export default function AdminDashboard() {
