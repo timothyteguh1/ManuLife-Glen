@@ -1062,7 +1062,10 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           onPointerDown={() => {
             if (!isDocked && tabletPanel !== "none") setTabletPanel("none");
           }}
-          className="flex-1 min-w-0 overflow-auto bg-slate-300 p-3 sm:p-8 flex justify-center items-start"
+          // justify-center-safe: kalau halaman lebih lebar dari layar (zoom
+          // di HP), jatuh ke rata kiri — justify-center biasa memotong sisi
+          // kiri halaman dan bagian itu tidak bisa digulir.
+          className="flex-1 min-w-0 overflow-auto bg-slate-300 p-3 sm:p-8 flex justify-center-safe items-start"
         >
           {activePage && (
             <PdfCanvas

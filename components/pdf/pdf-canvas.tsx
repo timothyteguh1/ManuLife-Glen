@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PdfElement, PdfTemplatePage } from "@/types";
-import { GRID_SIZE, PAGE_HEIGHT, PAGE_WIDTH, snap } from "@/lib/pdfTemplate";
+import { GRID_SIZE, PAGE_HEIGHT, PAGE_WIDTH, pdfFontCss, snap } from "@/lib/pdfTemplate";
 import { PdfPageView } from "./pdf-page-view";
 
 // ============================================================
@@ -719,7 +719,8 @@ export function PdfCanvas({
                     background: "transparent",
                     resize: "none",
                     overflow: "hidden",
-                    fontFamily: "inherit",
+                    fontFamily: pdfFontCss(editingElement.fontFamily),
+                    opacity: editingElement.opacity ?? 1,
                     fontSize: editingElement.fontSize,
                     fontWeight: editingElement.fontWeight,
                     fontStyle: editingElement.fontStyle,

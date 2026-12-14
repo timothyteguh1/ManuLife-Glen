@@ -3,7 +3,15 @@
 import { useRef, useState } from "react";
 import { Copy, Loader2, Trash2, Upload } from "lucide-react";
 import type { PdfElement, PdfPageType, PdfTemplatePage } from "@/types";
-import { PAGE_HEIGHT, PAGE_WIDTH, PLACEHOLDER_TOKENS, clampPosition, clampSize } from "@/lib/pdfTemplate";
+import {
+  PAGE_HEIGHT,
+  PAGE_WIDTH,
+  PDF_FONTS,
+  PLACEHOLDER_TOKENS,
+  clampPosition,
+  clampSize,
+  pdfFontCss,
+} from "@/lib/pdfTemplate";
 import { uploadPdfAsset } from "@/controllers/pdfTemplateController";
 import { PdfLayersPanel, type LayerMoveDirection } from "./pdf-layers-panel";
 import { PdfAlignBar, type AlignAction, type DistributeAxis } from "./pdf-align-bar";
@@ -344,6 +352,21 @@ export function PdfInspector({
             </Field>
           </div>
 
+          {/* Transparansi — berlaku untuk semua jenis elemen (mis. gambar
+              latar dipudarkan supaya teks di atasnya terbaca). */}
+          <Field label={`Transparansi (${Math.round((element.opacity ?? 1) * 100)}%)`}>
+            <input
+              type="range"
+              min={10}
+              max={100}
+              step={5}
+              value={Math.round((element.opacity ?? 1) * 100)}
+              onChange={(e) => patch({ opacity: Number(e.target.value) / 100 })}
+              aria-label="Transparansi elemen"
+              className="w-full accent-primary pointer-coarse:h-8"
+            />
+          </Field>
+
           {element.type === "text" && (
             <>
               <Field label="Isi Teks">
@@ -371,6 +394,21 @@ export function PdfInspector({
                   ))}
                 </div>
               </div>
+
+              <Field label="Font">
+                <select
+                  value={element.fontFamily ?? "jakarta"}
+                  onChange={(e) => patch({ fontFamily: e.target.value })}
+                  className={inputClass}
+                  style={{ fontFamily: pdfFontCss(element.fontFamily) }}
+                >
+                  {PDF_FONTS.map((font) => (
+                    <option key={font.key} value={font.key} style={{ fontFamily: font.css }}>
+                      {font.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
               <div className="grid grid-cols-2 gap-2">
                 <Field label="Ukuran">

@@ -2,6 +2,7 @@ import type {
   PdfElement,
   PdfElementType,
   PdfExportContext,
+  PdfFontFamily,
   PdfTemplate,
   PdfTemplatePage,
   Plan,
@@ -362,6 +363,23 @@ export function buildCalculationTableRows(
 // ============================================================
 // Bantuan geometri untuk editor
 // ============================================================
+
+// ============================================================
+// Font teks PDF
+// ============================================================
+// Harus sinkron dengan font yang dimuat di app/layout.tsx (next/font).
+// Font tambahan tidak di-preload: browser baru mengunduhnya saat ada
+// teks yang memakainya (editor maupun halaman cetak).
+export const PDF_FONTS: { key: PdfFontFamily; label: string; css: string }[] = [
+  { key: "jakarta", label: "Plus Jakarta Sans", css: "var(--font-jakarta-sans), sans-serif" },
+  { key: "montserrat", label: "Montserrat", css: "var(--font-montserrat), sans-serif" },
+  { key: "playfair", label: "Playfair Display", css: "var(--font-playfair), serif" },
+  { key: "lora", label: "Lora", css: "var(--font-lora), serif" },
+];
+
+export function pdfFontCss(key: PdfFontFamily | undefined): string {
+  return (PDF_FONTS.find((font) => font.key === key) ?? PDF_FONTS[0]).css;
+}
 
 export const snap = (value: number) => Math.round(value / GRID_SIZE) * GRID_SIZE;
 

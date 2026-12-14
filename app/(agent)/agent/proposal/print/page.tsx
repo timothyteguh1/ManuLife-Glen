@@ -111,6 +111,10 @@ function ProposalPrintContent() {
         )
       );
 
+      // Font pilihan template (mis. Playfair) baru diunduh saat dipakai —
+      // tunggu sampai siap, kalau tidak PDF tercetak dengan font cadangan.
+      await document.fonts.ready;
+
       // Beri satu frame supaya layout & font selesai dihitung.
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (!cancelled) window.print();

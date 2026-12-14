@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, Geist_Mono, Montserrat, Playfair_Display, Lora } from "next/font/google";
 import "./globals.css";
 
 // Plus Jakarta Sans — typeface resmi Pemprov DKI Jakarta, dipilih menggantikan
@@ -25,6 +25,13 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+// Pilihan font teks di editor template PDF (lihat PDF_FONTS di
+// lib/pdfTemplate.ts). preload: false — hanya diunduh kalau ada teks yang
+// memakainya, jadi halaman lain tidak ikut menanggung bebannya.
+const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], display: "swap", preload: false });
+const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], display: "swap", preload: false });
+const lora = Lora({ variable: "--font-lora", subsets: ["latin"], display: "swap", preload: false });
+
 export const metadata: Metadata = {
   title: "Portal One Vision",
   description:
@@ -38,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // ini yang dipakai screen reader buat milih pelafalan, dan browser buat
       // aturan pemenggalan kata.
       lang="id"
-      className={`${jakartaSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${jakartaSans.variable} ${geistMono.variable} ${montserrat.variable} ${playfair.variable} ${lora.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

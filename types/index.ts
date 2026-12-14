@@ -155,7 +155,14 @@ interface PdfElementBase {
   y: number; // jarak dari atas halaman (px)
   width: number;
   height: number;
+  // Opsional supaya template lama (sebelum fitur ini) tetap valid tanpa
+  // migrasi: tidak ada = 1 (tidak transparan).
+  opacity?: number;
 }
+
+// Kunci font, bukan nama CSS — dipetakan ke font yang dimuat aplikasi di
+// lib/pdfTemplate.ts (PDF_FONTS). Tidak ada = Plus Jakarta Sans.
+export type PdfFontFamily = "jakarta" | "montserrat" | "playfair" | "lora";
 
 export type PdfTextAlign = "left" | "center" | "right";
 
@@ -164,6 +171,7 @@ export interface PdfTextElement extends PdfElementBase {
   // Boleh mengandung placeholder seperti {{clientName}} — diganti nilai
   // asli saat agent export. Lihat resolvePlaceholders() di lib/pdfTemplate.ts.
   content: string;
+  fontFamily?: PdfFontFamily;
   fontSize: number;
   fontWeight: "normal" | "bold";
   fontStyle: "normal" | "italic";

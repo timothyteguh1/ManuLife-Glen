@@ -7,6 +7,7 @@ import {
   PAGE_WIDTH,
   resolvePlaceholders,
   buildCalculationTableRows,
+  pdfFontCss,
   type CalculationCellValue,
   type CalculationTableRow,
 } from "@/lib/pdfTemplate";
@@ -104,6 +105,7 @@ function PdfElementView({
     top: element.y,
     width: element.width,
     height: element.height,
+    opacity: element.opacity ?? 1,
   };
 
   switch (element.type) {
@@ -112,6 +114,7 @@ function PdfElementView({
         <div
           style={{
             ...box,
+            fontFamily: pdfFontCss(element.fontFamily),
             fontSize: element.fontSize,
             fontWeight: element.fontWeight,
             fontStyle: element.fontStyle,
