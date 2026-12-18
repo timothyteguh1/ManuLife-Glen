@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { Banner } from "@/components/ui/banner";
 import { ProfileMenu } from "@/components/shared/profile-menu";
 
 import { OverviewTab } from "@/components/admin/overview-tab";
@@ -41,7 +40,6 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-12 relative">
 
-      <Banner id="admin-welcome-banner" variant="normal" message="🎉 Pembaruan Sistem: Modul Manajemen Agen telah aktif!" />
 
       <header className="border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-30">
         <div className="flex items-center gap-3 sm:gap-6 min-w-0">
