@@ -3,7 +3,7 @@
 -- ------------------------------------------------------------
 -- 1. Index untuk query yang sering dipakai & foreign key tanpa index
 --    (temuan Performance Advisor Supabase).
--- 2. Aturan RLS: auth.uid() / is_admin() dibungkus (select ...) supaya
+-- 2. Aturan RLS: auth.uid() / auth.role() / is_admin() dibungkus (select ...) supaya
 --    Postgres menghitungnya SEKALI per query, bukan sekali per baris
 --    (lint "auth_rls_initplan"). Logika akses TIDAK berubah — hanya
 --    cara evaluasinya. Setelah menjalankan ini, jalankan ulang
@@ -51,8 +51,10 @@ BEGIN
     -- (?<!SELECT ) = lewati yang sudah dibungkus, supaya aman diulang.
     new_qual := regexp_replace(p.qual, '(?<!SELECT )auth\.uid\(\)', '(SELECT auth.uid())', 'g');
     new_qual := regexp_replace(new_qual, '(?<![.\w]|SELECT )is_admin\(\)', '(SELECT public.is_admin())', 'g');
+    new_qual := regexp_replace(new_qual, '(?<!SELECT )auth\.role\(\)', '(SELECT auth.role())', 'g');
     new_check := regexp_replace(p.with_check, '(?<!SELECT )auth\.uid\(\)', '(SELECT auth.uid())', 'g');
     new_check := regexp_replace(new_check, '(?<![.\w]|SELECT )is_admin\(\)', '(SELECT public.is_admin())', 'g');
+    new_check := regexp_replace(new_check, '(?<!SELECT )auth\.role\(\)', '(SELECT auth.role())', 'g');
 
     IF new_qual IS DISTINCT FROM p.qual THEN
       EXECUTE format('ALTER POLICY %I ON public.%I USING (%s)', p.policyname, p.tablename, new_qual);
