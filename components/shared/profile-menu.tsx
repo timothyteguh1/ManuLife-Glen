@@ -15,6 +15,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import { toast } from "sonner";
 import { logoutUser } from "@/controllers/authController";
 import {
   fetchMyProfile,
@@ -100,7 +101,14 @@ export function ProfileMenu() {
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
-    await logoutUser();
+    const res = await logoutUser();
+    if (!res.success) {
+      toast.error("Gagal keluar", { description: res.message || "Coba lagi sebentar lagi." });
+      setIsLoggingOut(false);
+      return;
+    }
+    // Toaster ada di layout utama, jadi pop-up ini tetap tampil di /login.
+    toast.success("Anda sudah keluar", { description: "Sampai jumpa lagi! 👋", duration: 3500 });
     router.push("/login");
     router.refresh();
   };

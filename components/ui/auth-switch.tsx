@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useAnimate } from "framer-motion";
+import { toast } from "sonner";
 import { loginUser, signInWithGoogle } from "@/controllers/authController";
 import { Mail, Loader2, GraduationCap, Calculator, FileText } from "lucide-react";
 import { AuthPasswordInput } from "@/components/ui/auth-password-input";
@@ -24,13 +26,55 @@ import { AuthPasswordInput } from "@/components/ui/auth-password-input";
 
 const GOOGLE_LOGIN_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED === "true";
 
+// Pesan muncul sebagai pop-up (components/ui/toaster.tsx): judul = apa
+// yang terjadi, keterangan = apa yang bisa dilakukan pengguna.
+type Notice = { kind: "error" | "warning" | "info"; title: string; description: string };
+
 // Kode alasan dari ?error=... (dikirim proxy.ts & callback Google).
-const LOGIN_ERRORS: Record<string, string> = {
-  tidak_terdaftar: "Email ini belum terdaftar di portal. Hubungi admin agensi untuk dibuatkan akun.",
-  nonaktif: "Akun Anda sudah dinonaktifkan. Hubungi admin agensi.",
-  google_batal: "Login Google dibatalkan.",
-  google_gagal: "Login Google gagal. Coba lagi atau masuk dengan email & password.",
+const LOGIN_NOTICES: Record<string, Notice> = {
+  tidak_terdaftar: {
+    kind: "warning",
+    title: "Email belum terdaftar",
+    description: "Akun portal dibuat oleh admin agensi. Hubungi admin untuk dibuatkan akun.",
+  },
+  nonaktif: {
+    kind: "error",
+    title: "Akun dinonaktifkan",
+    description: "Akun ini sudah tidak aktif. Hubungi admin agensi bila ini keliru.",
+  },
+  google_batal: {
+    kind: "info",
+    title: "Login Google dibatalkan",
+    description: "Tidak apa-apa — silakan coba lagi atau masuk dengan email & password.",
+  },
+  google_gagal: {
+    kind: "error",
+    title: "Login Google gagal",
+    description: "Coba lagi sebentar, atau masuk dengan email & password.",
+  },
 };
+
+// Pesan gagal dari loginUser() → pop-up yang lebih jelas.
+function loginFailureNotice(message?: string): Notice {
+  const msg = message ?? "";
+  if (msg.startsWith("Email atau password salah")) {
+    return {
+      kind: "error",
+      title: "Email atau password salah",
+      description: "Periksa lagi ketikan Anda, atau pakai \"Lupa password?\" untuk membuat password baru.",
+    };
+  }
+  if (msg.includes("dinonaktifkan")) return LOGIN_NOTICES.nonaktif;
+  if (msg.includes("belum terdaftar")) return LOGIN_NOTICES.tidak_terdaftar;
+  if (/fetch|network/i.test(msg)) {
+    return { kind: "error", title: "Koneksi bermasalah", description: "Periksa internet Anda lalu coba lagi." };
+  }
+  return { kind: "error", title: "Gagal masuk", description: msg || "Coba lagi sebentar lagi." };
+}
+
+function showNotice(notice: Notice, id?: string) {
+  toast[notice.kind](notice.title, { description: notice.description, id, duration: 6000 });
+}
 
 const HIGHLIGHTS = [
   { icon: GraduationCap, text: "Modul pelatihan agen" },
@@ -43,17 +87,32 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(
-    errorCode ? LOGIN_ERRORS[errorCode] ?? LOGIN_ERRORS.google_gagal : ""
-  );
+  const [hasError, setHasError] = useState(false);
+  const [formScope, animateForm] = useAnimate();
+
+  // Alasan dari URL (?error=...) tampil sekali sebagai pop-up. id yang
+  // tetap mencegah pop-up dobel saat effect jalan dua kali (StrictMode).
+  useEffect(() => {
+    if (!errorCode) return;
+    showNotice(LOGIN_NOTICES[errorCode] ?? LOGIN_NOTICES.google_gagal, `login-${errorCode}`);
+    // Bersihkan ?error= dari address bar supaya refresh tidak memunculkan
+    // pop-up yang sama lagi (tanpa navigasi ulang).
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [errorCode]);
+
+  const shakeForm = () => {
+    if (!formScope.current) return;
+    animateForm(formScope.current, { x: [0, -10, 10, -6, 6, -2, 0] }, { duration: 0.4, ease: "easeOut" });
+  };
 
   const handleGoogle = async () => {
     setIsGoogleLoading(true);
-    setErrorMsg("");
+    toast.loading("Membuka Google…", { id: "google-login", description: "Pilih akun Google yang terdaftar di portal." });
     const result = await signInWithGoogle();
     // Kalau berhasil, browser sudah pindah ke halaman Google.
     if (!result.success) {
-      setErrorMsg(result.message || LOGIN_ERRORS.google_gagal);
+      toast.dismiss("google-login");
+      showNotice(LOGIN_NOTICES.google_gagal);
       setIsGoogleLoading(false);
     }
   };
@@ -63,14 +122,21 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    setErrorMsg("");
+    setHasError(false);
 
     const result = await loginUser(email, password);
 
     if (result.success) {
+      toast.success("Berhasil masuk", {
+        id: "login-ok",
+        description: result.role === "admin" ? "Membuka dashboard admin…" : "Selamat datang kembali! Membuka beranda…",
+        duration: 3000,
+      });
       router.push(result.role === "admin" ? "/admin" : "/agent");
     } else {
-      setErrorMsg(result.message || "Gagal masuk. Coba lagi.");
+      showNotice(loginFailureNotice(result.message), "login-failed");
+      setHasError(true);
+      shakeForm();
       setIsLoading(false);
     }
   };
@@ -116,7 +182,7 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
             Gunakan email & password dari admin agensi.
           </p>
 
-          <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4">
+          <form ref={formScope} onSubmit={handleLogin} className="w-full max-w-sm space-y-4">
             <div className="relative flex items-center">
               <Mail className="absolute left-4 w-5 h-5 text-slate-400" aria-hidden />
               <input
@@ -125,24 +191,32 @@ export function AuthSwitch({ errorCode }: { errorCode?: string | null }) {
                 aria-label="Email"
                 placeholder="Email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setHasError(false);
+                }}
                 required
-                className="w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
+                aria-invalid={hasError || undefined}
+                className={`w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow ${
+                  hasError ? "ring-2 ring-rose-300" : ""
+                }`}
               />
             </div>
-            <AuthPasswordInput value={password} onChange={setPassword} placeholder="Password" />
+            <AuthPasswordInput
+              value={password}
+              onChange={(v) => {
+                setPassword(v);
+                setHasError(false);
+              }}
+              placeholder="Password"
+              invalid={hasError}
+            />
 
             <div className="text-right -mt-2">
               <Link href="/forgot-password" className="text-xs font-medium text-slate-500 hover:text-[#6771e4] transition-colors">
                 Lupa password?
               </Link>
             </div>
-
-            {errorMsg && (
-              <p role="alert" className="text-red-500 text-xs text-center font-medium px-2">
-                {errorMsg}
-              </p>
-            )}
 
             <div className="pt-2 flex justify-center">
               <button

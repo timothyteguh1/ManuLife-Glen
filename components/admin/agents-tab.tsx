@@ -91,14 +91,14 @@ export function AgentsTab() {
               <p className="text-xs text-slate-500">Tambahkan akun ke sistem.</p>
             </div>
           </div>
-          <form onSubmit={handleRegisterAgent} className="space-y-5">
+          <form onSubmit={handleRegisterAgent} autoComplete="off" className="space-y-5">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
-              <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="Masukkan nama..." />
+              <input type="text" required autoComplete="off" name="agent-full-name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="Masukkan nama..." />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Email</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="agen@onevision.com" />
+              <input type="email" required autoComplete="off" name="agent-email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="agen@onevision.com" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi Awal</label>

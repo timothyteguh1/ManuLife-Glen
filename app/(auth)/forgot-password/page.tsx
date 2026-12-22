@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, useAnimate } from "framer-motion";
+import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
 import {
   confirmPasswordReset,
@@ -48,8 +49,16 @@ export default function ForgotPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [shakeScope, animateShake] = useAnimate();
+
+  // Gagal = pop-up merah + kartu bergetar sebentar (lihat components/ui/toaster.tsx).
+  const fail = (title: string, description: string) => {
+    toast.error(title, { description, id: "forgot-error", duration: 6000 });
+    if (shakeScope.current) {
+      animateShake(shakeScope.current, { x: [0, -10, 10, -6, 6, -2, 0] }, { duration: 0.4, ease: "easeOut" });
+    }
+  };
 
   // Timer transisi "Kode benar!" → fase reset. Disimpan biar bisa
   // dibatalkan kalau user pencet "Kembali" di tengah jeda itu — tanpa
@@ -60,7 +69,6 @@ export default function ForgotPasswordPage() {
   const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    setErrorMsg("");
     setSuccessMsg("");
 
     const res = await requestPasswordReset(email);
@@ -72,9 +80,13 @@ export default function ForgotPasswordPage() {
     // success:false di sini artinya masalah sistem beneran (rate
     // limit/jaringan), bukan soal email-nya ada atau tidak.
     if (res.success) {
+      toast.success("Kode sedang dikirim", {
+        description: "Cek inbox dan folder spam email Anda.",
+        duration: 7000,
+      });
       setPhase("verify");
     } else {
-      setErrorMsg(res.message || "Terjadi kesalahan, coba lagi sebentar lagi.");
+      fail("Kode belum bisa dikirim", res.message || "Terjadi kesalahan, coba lagi sebentar lagi.");
     }
   };
 
@@ -85,7 +97,6 @@ export default function ForgotPasswordPage() {
   // form tanpa kabar apa-apa.
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg("");
     setIsLoading(true);
 
     const res = await verifyResetOtp(email, code.trim());
@@ -98,7 +109,13 @@ export default function ForgotPasswordPage() {
         setPhase("reset");
       }, 900);
     } else {
-      setErrorMsg(res.message || "Kode salah atau sudah tidak berlaku.");
+      // Kode salah/kedaluwarsa → pesan standar; selain itu (mis. batas
+      // percobaan Supabase) tampilkan pesan aslinya supaya tidak menyesatkan.
+      if (!res.message || res.message.startsWith("Kode salah")) {
+        fail("Kode tidak cocok", "Periksa lagi kodenya, atau kembali untuk minta kode baru bila sudah kedaluwarsa.");
+      } else {
+        fail("Kode belum bisa diperiksa", res.message);
+      }
     }
   };
 
@@ -106,10 +123,9 @@ export default function ForgotPasswordPage() {
   // bisa nyampe sini kalau handleVerifyCode berhasil).
   const handleSetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg("");
 
     if (password !== confirmPassword) {
-      setErrorMsg("Konfirmasi password tidak sama.");
+      fail("Password tidak sama", "Ketik ulang password baru yang sama persis di kolom konfirmasi.");
       return;
     }
 
@@ -118,9 +134,14 @@ export default function ForgotPasswordPage() {
     setIsLoading(false);
 
     if (!res.success) {
-      setErrorMsg(res.message || "Gagal mengubah password.");
+      fail("Password belum diganti", res.message || "Gagal mengubah password.");
       return;
     }
+
+    toast.success("Password berhasil diganti", {
+      description: "Silakan masuk dengan password baru Anda.",
+      duration: 7000,
+    });
 
     setPhase("success");
     // Tahan sebentar biar pesan sukses sempat kebaca, baru keluar dari
@@ -132,7 +153,6 @@ export default function ForgotPasswordPage() {
   };
 
   const handleBack = () => {
-    setErrorMsg("");
     setSuccessMsg("");
     if (verifyTransitionRef.current) {
       clearTimeout(verifyTransitionRef.current);
@@ -159,6 +179,7 @@ export default function ForgotPasswordPage() {
         transition={{ type: "spring", stiffness: 260, damping: 20, duration: 0.6 }}
         className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden p-8 md:p-12"
       >
+        <div ref={shakeScope}>
         {phase !== "success" && (
           <button
             type="button"
@@ -189,10 +210,6 @@ export default function ForgotPasswordPage() {
                   className="w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
                 />
               </div>
-
-              {errorMsg && (
-                <p className="text-red-500 text-xs text-center font-medium px-2">{errorMsg}</p>
-              )}
 
               <motion.button
                 whileTap={{ scale: isLoading ? 1 : 0.96 }}
@@ -241,10 +258,6 @@ export default function ForgotPasswordPage() {
                   className="w-full bg-[#f4f8f7] text-slate-800 text-center text-2xl font-bold tracking-[0.35em] rounded-full py-3.5 px-4 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
                 />
 
-                {errorMsg && (
-                  <p className="text-red-500 text-xs text-center font-medium px-2">{errorMsg}</p>
-                )}
-
                 <motion.button
                   whileTap={{ scale: isLoading ? 1 : 0.96 }}
                   type="submit"
@@ -270,11 +283,8 @@ export default function ForgotPasswordPage() {
                 value={confirmPassword}
                 onChange={setConfirmPassword}
                 placeholder="Konfirmasi Password Baru"
+                autoComplete="new-password"
               />
-
-              {errorMsg && (
-                <p className="text-red-500 text-xs text-center font-medium px-2">{errorMsg}</p>
-              )}
 
               <motion.button
                 whileTap={{ scale: isLoading ? 1 : 0.96 }}
@@ -302,6 +312,7 @@ export default function ForgotPasswordPage() {
             <p className="text-sm text-slate-500">Mengarahkan ke halaman login...</p>
           </motion.div>
         )}
+        </div>
       </motion.div>
     </div>
   );

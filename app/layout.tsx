@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono, Montserrat, Playfair_Display, Lora } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "@/components/ui/toaster";
 
 // Plus Jakarta Sans — typeface resmi Pemprov DKI Jakarta, dipilih menggantikan
 // Geist (font bawaan create-next-app) karena portal ini merek Indonesia dan
@@ -47,7 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${jakartaSans.variable} ${geistMono.variable} ${montserrat.variable} ${playfair.variable} ${lora.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

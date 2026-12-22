@@ -35,6 +35,9 @@ export function PasswordInput({ value, onChange }: PasswordInputProps) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Masukkan kata sandi..."
+          // Selalu password BARU (daftar agent / ganti password) — tanpa
+          // ini Chrome mengisi password admin yang tersimpan ke sini.
+          autoComplete="new-password"
           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent transition-colors outline-none pr-10"
         />
         <button

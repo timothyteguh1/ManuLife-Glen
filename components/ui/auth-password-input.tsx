@@ -29,6 +29,9 @@ interface AuthPasswordInputProps {
   // (cuma perlu sama dengan field pertama, checklist yang sama nongol
   // 2x cuma bikin ramai tanpa nambah info).
   showStrength?: boolean;
+  // Bingkai merah setelah percobaan gagal (mis. login salah).
+  invalid?: boolean;
+  autoComplete?: "current-password" | "new-password";
 }
 
 export function AuthPasswordInput({
@@ -36,6 +39,8 @@ export function AuthPasswordInput({
   onChange,
   placeholder = "Password",
   showStrength = false,
+  invalid = false,
+  autoComplete,
 }: AuthPasswordInputProps) {
   const [isVisible, setIsVisible] = useState(false);
 
@@ -57,7 +62,11 @@ export function AuthPasswordInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required
-          className="w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-12 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow"
+          autoComplete={autoComplete ?? (showStrength ? "new-password" : "current-password")}
+          aria-invalid={invalid || undefined}
+          className={`w-full bg-[#f4f8f7] text-slate-800 rounded-full py-3.5 pl-12 pr-12 focus:outline-none focus:ring-2 focus:ring-[#6771e4] transition-shadow ${
+            invalid ? "ring-2 ring-rose-300" : ""
+          }`}
         />
         <button
           type="button"
