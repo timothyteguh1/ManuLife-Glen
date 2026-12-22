@@ -20,6 +20,9 @@ INSERT INTO public.profiles (id, full_name, role) VALUES ('00000000-0000-4000-80
 INSERT INTO prospects (id, agent_id, client_name, status) VALUES ('00000000-0000-4000-8000-0000000000aa', '00000000-0000-4000-8000-00000000beef', 'Prospek Korban', 'buat_janji_temu');
 INSERT INTO calculation_history (agent_id, client_name, client_age, plan_chosen, target_up, premi_bruto, premi_netto) VALUES ('00000000-0000-4000-8000-00000000beef', 'Kalkulasi Korban', 30, 'A', 1000000000, 10000000, 9000000);
 
+-- Simpan id admin sebelum berganti peran (agent tidak bisa membaca profil admin).
+SELECT set_config('uji.admin', (SELECT id::text FROM public.profiles WHERE role = 'admin' LIMIT 1), true);
+
 SET LOCAL role authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"d7daa880-f4ed-40ea-8a5c-fddcfbdf30cf","role":"authenticated"}', true);
@@ -53,6 +56,16 @@ BEGIN
   BEGIN INSERT INTO prospect_status_history (prospect_id, status, note) VALUES (prospek, 'berhasil_closing', 'palsu'); INSERT INTO _hasil VALUES ('tambah riwayat ke prospek A', 'LOLOS ❌');
   EXCEPTION WHEN OTHERS THEN INSERT INTO _hasil VALUES ('tambah riwayat ke prospek A', 'DITOLAK: ' || SQLERRM); END;
 
+  -- Kontrol: agent tetap bisa MEMBACA data master (kalkulator & materi), harus > 0.
+  SELECT count(*) INTO n FROM coi_rates;           INSERT INTO _hasil VALUES ('KONTROL agent baca tarif COI', n || ' baris');
+  SELECT count(*) INTO n FROM discount_bands;      INSERT INTO _hasil VALUES ('KONTROL agent baca band diskon', n || ' baris');
+  SELECT count(*) INTO n FROM insurance_products;  INSERT INTO _hasil VALUES ('KONTROL agent baca produk', n || ' baris');
+  SELECT count(*) INTO n FROM profiles WHERE id = (SELECT auth.uid()); INSERT INTO _hasil VALUES ('KONTROL agent baca profil sendiri', n || ' baris');
+  BEGIN INSERT INTO coi_rates (product_id, plan, usia, gender, masa_setor, masa_pertanggungan, coi_value)
+    SELECT product_id, plan, usia, gender, masa_setor, masa_pertanggungan, coi_value FROM coi_rates LIMIT 1;
+    INSERT INTO _hasil VALUES ('insert tarif COI', 'LOLOS ❌');
+  EXCEPTION WHEN OTHERS THEN INSERT INTO _hasil VALUES ('insert tarif COI', 'DITOLAK: ' || SQLERRM); END;
+
   -- Tabel master khusus admin: harus DITOLAK atau 0 baris
   BEGIN UPDATE training_modules SET title = 'diretas'; GET DIAGNOSTICS n = ROW_COUNT; INSERT INTO _hasil VALUES ('ubah training_modules', n || ' baris');
   EXCEPTION WHEN OTHERS THEN INSERT INTO _hasil VALUES ('ubah training_modules', 'DITOLAK: ' || SQLERRM); END;
@@ -73,6 +86,14 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', korban, 'role', 'authenticated')::text, true);
   SELECT count(*) INTO n FROM prospects WHERE id = prospek;                 INSERT INTO _hasil VALUES ('KONTROL pemilik lihat prospeknya', n || ' baris');
   SELECT count(*) INTO n FROM calculation_history WHERE agent_id = korban;  INSERT INTO _hasil VALUES ('KONTROL pemilik lihat kalkulasinya', n || ' baris');
+
+  -- Kontrol admin: lihat data semua agent & kelola tarif.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', current_setting('uji.admin'), 'role', 'authenticated')::text, true);
+  SELECT count(*) INTO n FROM prospects WHERE id = prospek;                 INSERT INTO _hasil VALUES ('KONTROL admin lihat prospek agent', n || ' baris');
+  SELECT count(*) INTO n FROM calculation_history WHERE agent_id = korban;  INSERT INTO _hasil VALUES ('KONTROL admin lihat kalkulasi agent', n || ' baris');
+  SELECT count(*) INTO n FROM profiles WHERE id = korban;                   INSERT INTO _hasil VALUES ('KONTROL admin lihat profil agent', n || ' baris');
+  UPDATE coi_rates SET coi_value = coi_value WHERE id = (SELECT id FROM coi_rates LIMIT 1); GET DIAGNOSTICS n = ROW_COUNT;
+  INSERT INTO _hasil VALUES ('KONTROL admin ubah tarif COI', n || ' baris');
 
   -- Batalkan SEMUA perubahan & tampilkan hasil.
   RAISE EXCEPTION E'HASIL UJI (semua perubahan dibatalkan):\n%',
