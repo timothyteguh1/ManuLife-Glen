@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -219,11 +220,9 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
-  const [message, setMessage] = useState("");
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [imageError, setImageError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -322,7 +321,6 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       pagesRef.current = next;
       setPages(next);
       setIsDirty(next !== savedPagesRef.current);
-      setMessage("");
       setHistoryCounts({ past: pastRef.current.length, future: futureRef.current.length });
     },
     []
@@ -340,7 +338,6 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
     setActiveIndex(index);
     setSelectedIds([]);
     setIsDirty(snapshot.pages !== savedPagesRef.current);
-    setMessage("");
     lastMutationRef.current = null;
     setHistoryCounts({ past: pastRef.current.length, future: futureRef.current.length });
   }, []);
@@ -697,7 +694,6 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
   // → baru elemen dibuat, LANGSUNG terisi gambarnya. Tidak ada lagi
   // kotak placeholder kosong yang harus dicari-cari tombol uploadnya.
   const handleAddImage = useCallback(() => {
-    setImageError("");
     imageInputRef.current?.click();
   }, []);
 
@@ -709,12 +705,11 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
       if (!file) return;
 
       setIsUploadingImage(true);
-      setImageError("");
       const res = await uploadPdfAsset(file);
       setIsUploadingImage(false);
 
       if (!res.success || !res.url) {
-        setImageError(res.message || "Gagal mengunggah gambar.");
+        toast.error(res.message || "Gagal mengunggah gambar.");
         return;
       }
 
@@ -793,7 +788,6 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
 
   const handleSave = async () => {
     setIsSaving(true);
-    setMessage("");
     const savingPages = pagesRef.current;
     const res = await saveTemplatePages(templateId, savingPages);
     if (res.success) {
@@ -817,7 +811,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
         }
       });
 
-      setMessage(res.message);
+      toast.success(res.message || "Template tersimpan");
       // Muat ulang supaya id halaman di state jadi UUID asli dari
       // database — TAPI hanya kalau admin tidak mengedit apa-apa selama
       // proses simpan. Dulu hasil muat ulang selalu menimpa state, jadi
@@ -834,7 +828,7 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
         setIsDirty(true);
       }
     } else {
-      setMessage(res.message || "Gagal menyimpan.");
+      toast.error("Template belum tersimpan", { description: res.message || "Gagal menyimpan." });
     }
     setIsSaving(false);
   };
@@ -955,16 +949,6 @@ export function PdfEditor({ templateId, templateName, onBack }: PdfEditorProps) 
           </button>
         </div>
       </div>
-
-      {message && (
-        <div className="px-4 py-2 bg-emerald-50 text-emerald-700 text-xs font-medium">
-          {message}
-        </div>
-      )}
-
-      {imageError && (
-        <div className="px-4 py-2 bg-red-50 text-red-700 text-xs font-medium">{imageError}</div>
-      )}
 
       {/* --- Toolbar tambah elemen --- */}
       {/* SELALU tampil, termasuk di HP (dulu disembunyikan bareng kanvas

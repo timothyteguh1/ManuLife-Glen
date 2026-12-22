@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "sonner";
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -142,14 +144,7 @@ function ProductsPanel({
     FORMULA_SCHEMA_TEMPLATES["coi_up_ratio"] || []
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
   const [editing, setEditing] = useState<InsuranceProduct | null>(null);
-
-  useEffect(() => {
-    if (!statusMsg.text) return;
-    const t = setTimeout(() => setStatusMsg({ type: "", text: "" }), 4000);
-    return () => clearTimeout(t);
-  }, [statusMsg]);
 
   // Saat rumus diganti (mode tambah produk baru), isi ulang schema dengan
   // template field yang dibutuhkan rumus tersebut.
@@ -179,12 +174,12 @@ function ProductsPanel({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !code.trim()) {
-      setStatusMsg({ type: "error", text: "Kode dan nama produk wajib diisi." });
+      toast.error("Kode dan nama produk wajib diisi.");
       return;
     }
     const schemaError = validateSchema(inputSchema, formulaType);
     if (schemaError) {
-      setStatusMsg({ type: "error", text: schemaError });
+      toast.error(schemaError);
       return;
     }
     setIsSubmitting(true);
@@ -194,22 +189,29 @@ function ProductsPanel({
       : await createProduct(code, name, description, formulaType, inputSchema);
 
     if (result.success) {
-      setStatusMsg({ type: "success", text: result.message! });
+      toast.success(result.message!);
       resetForm();
       onChanged();
     } else {
-      setStatusMsg({ type: "error", text: result.message! });
+      toast.error(result.message!);
     }
     setIsSubmitting(false);
   };
 
   const handleDelete = async (p: InsuranceProduct) => {
-    if (!confirm(`Hapus produk "${p.name}"? Rate COI & band diskon terkait juga harus dihapus dulu jika ada.`)) return;
+    const ok = await confirmDialog({
+      title: `Hapus produk "${p.name}"?`,
+      description: "Rate COI & band diskon produk ini harus dihapus dulu bila ada.",
+      confirmLabel: "Hapus produk",
+      tone: "danger",
+    });
+    if (!ok) return;
     const result = await deleteProduct(p.id);
     if (result.success) {
+      toast.success(`Produk "${p.name}" dihapus`);
       onChanged();
     } else {
-      alert(result.message);
+      toast.error("Produk belum terhapus", { description: result.message });
     }
   };
 
@@ -285,18 +287,6 @@ function ProductsPanel({
         </div>
 
         <AnimatePresence>
-          {statusMsg.text && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className={`flex items-center gap-2 p-3.5 rounded-xl text-sm overflow-hidden ${
-                statusMsg.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
-              }`}
-            >
-              {statusMsg.type === "success" ? <CheckCircle size={16} /> : <AlertCircle size={16} />} {statusMsg.text}
-            </motion.div>
-          )}
         </AnimatePresence>
 
         <motion.button
@@ -392,10 +382,18 @@ function RatesPanel({ productId }: { productId: string }) {
   }, [load]);
 
   const handleDelete = async (row: CoiRateRow) => {
-    if (!confirm(`Hapus rate COI Plan ${row.plan} usia ${row.usia}, setor ${row.masa_setor}, MP ${row.masa_pertanggungan}?`)) return;
+    const ok = await confirmDialog({
+      title: "Hapus rate COI ini?",
+      description: `Plan ${row.plan} · usia ${row.usia} · setor ${row.masa_setor} · MP ${row.masa_pertanggungan}. Kalkulator agent langsung berubah.`,
+      confirmLabel: "Hapus rate",
+      tone: "danger",
+    });
+    if (!ok) return;
     const result = await deleteCoiRate(row.id);
-    if (result.success) load();
-    else alert(result.message);
+    if (result.success) {
+      toast.success("Rate COI dihapus");
+      load();
+    } else toast.error("Rate belum terhapus", { description: result.message });
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -525,7 +523,6 @@ function CoiRateFormModal({
   const [masaPertanggungan, setMasaPertanggungan] = useState(initial?.masa_pertanggungan?.toString() || "20");
   const [coiValue, setCoiValue] = useState(initial?.coi_value?.toString() || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -538,11 +535,10 @@ function CoiRateFormModal({
     const coiNum = parseFloat(coiValue);
 
     if (isNaN(usiaNum) || isNaN(mpNum) || isNaN(coiNum)) {
-      setErrorMsg("Usia, Masa Pertanggungan, dan COI harus berupa angka.");
+      toast.error("Usia, Masa Pertanggungan, dan COI harus berupa angka.");
       return;
     }
     setIsSubmitting(true);
-    setErrorMsg("");
 
     const payload = {
       product_id: productId,
@@ -557,9 +553,10 @@ function CoiRateFormModal({
     const result = initial ? await updateCoiRate(initial.id, payload) : await createCoiRate(payload);
 
     if (result.success) {
+      toast.success(initial ? "Rate COI diperbarui" : "Rate COI ditambahkan");
       onSaved();
     } else {
-      setErrorMsg(result.message!);
+      toast.error(result.message!);
     }
     setIsSubmitting(false);
   };
@@ -609,8 +606,6 @@ function CoiRateFormModal({
             </div>
           </div>
 
-          {errorMsg && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium">{errorMsg}</div>}
-
           <button type="submit" disabled={isSubmitting} className="w-full bg-primary text-primary-foreground font-bold py-2.5 rounded-xl hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
             {isSubmitting ? <Loader2 className="animate-spin" size={18} /> : "Simpan"}
           </button>
@@ -642,10 +637,18 @@ function BandsPanel({ productId }: { productId: string }) {
   }, [load]);
 
   const handleDelete = async (row: DiscountBandRow) => {
-    if (!confirm(`Hapus band diskon Plan ${row.plan}?`)) return;
+    const ok = await confirmDialog({
+      title: `Hapus band diskon Plan ${row.plan}?`,
+      description: "Premi netto di kalkulator agent langsung ikut berubah.",
+      confirmLabel: "Hapus band",
+      tone: "danger",
+    });
+    if (!ok) return;
     const result = await deleteDiscountBand(row.id);
-    if (result.success) load();
-    else alert(result.message);
+    if (result.success) {
+      toast.success("Band diskon dihapus");
+      load();
+    } else toast.error("Band belum terhapus", { description: result.message });
   };
 
   const formatRupiah = (v: number | null) => (v === null ? "-" : new Intl.NumberFormat("id-ID").format(v));
@@ -731,7 +734,6 @@ function DiscountBandFormModal({
   );
   const [fixedNetto, setFixedNetto] = useState(initial?.fixed_netto?.toString() || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -741,15 +743,14 @@ function DiscountBandFormModal({
     e.preventDefault();
     const minNum = parseFloat(minBruto);
     if (isNaN(minNum)) {
-      setErrorMsg("Min Bruto wajib diisi angka.");
+      toast.error("Min Bruto wajib diisi angka.");
       return;
     }
     if (!discountPct.trim() && !fixedNetto.trim()) {
-      setErrorMsg("Isi salah satu: Diskon % atau Fixed Netto.");
+      toast.error("Isi salah satu: Diskon % atau Fixed Netto.");
       return;
     }
     setIsSubmitting(true);
-    setErrorMsg("");
 
     const payload = {
       product_id: productId,
@@ -763,9 +764,10 @@ function DiscountBandFormModal({
     const result = initial ? await updateDiscountBand(initial.id, payload) : await createDiscountBand(payload);
 
     if (result.success) {
+      toast.success(initial ? "Band diskon diperbarui" : "Band diskon ditambahkan");
       onSaved();
     } else {
-      setErrorMsg(result.message!);
+      toast.error(result.message!);
     }
     setIsSubmitting(false);
   };
@@ -811,8 +813,6 @@ function DiscountBandFormModal({
             </div>
           </div>
 
-          {errorMsg && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium">{errorMsg}</div>}
-
           <button type="submit" disabled={isSubmitting} className="w-full bg-primary text-primary-foreground font-bold py-2.5 rounded-xl hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
             {isSubmitting ? <Loader2 className="animate-spin" size={18} /> : "Simpan"}
           </button>
@@ -840,7 +840,6 @@ function ExcelUploadModal({
   const [sheets, setSheets] = useState<SheetParseResult[]>([]);
   const [expandedSheet, setExpandedSheet] = useState<string | null>(null);
   const [mode, setMode] = useState<"append" | "replace">("append");
-  const [errorMsg, setErrorMsg] = useState("");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [resultMsg, setResultMsg] = useState("");
   const [mounted, setMounted] = useState(false);
@@ -852,18 +851,17 @@ function ExcelUploadModal({
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
-    setErrorMsg("");
 
     try {
       const result = await parseExcelFile(file);
       if (result.sheets.length === 0) {
-        setErrorMsg('Tidak ada sheet dengan nama pola "COI MDLA [Plan] [Gender]" ditemukan pada file ini.');
+        toast.error('Tidak ada sheet dengan nama pola "COI MDLA [Plan] [Gender]" ditemukan pada file ini.');
         return;
       }
       setSheets(result.sheets);
       setStep("preview");
     } catch (err: any) {
-      setErrorMsg(`Gagal membaca file: ${err.message}`);
+      toast.error(`Gagal membaca file: ${err.message}`);
     }
   };
 
@@ -909,6 +907,8 @@ function ExcelUploadModal({
 
     setResultMsg(result.message);
     setStep("done");
+    if (result.success) toast.success("Import rate COI selesai", { description: result.message });
+    else toast.error("Import rate COI gagal", { description: result.message });
     if (result.success) {
       // beri jeda sebentar supaya admin sempat baca ringkasan sebelum modal tertutup
       setTimeout(onImported, 1200);
@@ -941,7 +941,6 @@ function ExcelUploadModal({
                 <span className="text-sm font-medium text-slate-600">Klik untuk pilih file Excel (.xlsx)</span>
                 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleFileChange} />
               </label>
-              {errorMsg && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium">{errorMsg}</div>}
             </>
           )}
 

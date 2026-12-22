@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useRef, useState } from "react";
 import { Copy, Loader2, Trash2, Upload } from "lucide-react";
 import type { PdfElement, PdfPageType, PdfTemplatePage } from "@/types";
@@ -120,7 +121,6 @@ export function PdfInspector({
 }: PdfInspectorProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
 
   // `patch` sengaja longgar tipenya: pemanggilnya sudah tahu elemen apa
   // yang sedang diedit (dijaga oleh cabang switch di bawah).
@@ -138,12 +138,11 @@ export function PdfInspector({
 
   const handleUpload = async (file: File) => {
     setIsUploading(true);
-    setUploadError("");
     const res = await uploadPdfAsset(file);
     if (res.success && res.url) {
       patch({ url: res.url });
     } else {
-      setUploadError(res.message || "Gagal mengunggah gambar.");
+      toast.error(res.message || "Gagal mengunggah gambar.");
     }
     setIsUploading(false);
   };
@@ -488,11 +487,6 @@ export function PdfInspector({
                 )}
                 {element.url ? "Ganti Gambar" : "Unggah Gambar"}
               </button>
-              {uploadError && (
-                <p className="text-[11px] font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg p-2 leading-relaxed">
-                  {uploadError}
-                </p>
-              )}
 
               <Field label="Penyesuaian">
                 <select

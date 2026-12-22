@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "sonner";
 import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileText, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -37,7 +39,6 @@ export function PdfTemplatesTab() {
   const [formDescription, setFormDescription] = useState("");
   const [formProductId, setFormProductId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -59,12 +60,11 @@ export function PdfTemplatesTab() {
     setFormName("");
     setFormDescription("");
     setFormProductId("");
-    setErrorMsg("");
   };
 
   const handleCreate = async () => {
     if (!formName.trim()) {
-      setErrorMsg("Nama template wajib diisi.");
+      toast.error("Nama template wajib diisi.");
       return;
     }
 
@@ -80,20 +80,17 @@ export function PdfTemplatesTab() {
       const produkLabel = formProductId
         ? products.find((p) => p.id === formProductId)?.name || "produk ini"
         : '"Semua produk"';
-      setErrorMsg(
-        `${produkLabel} sudah punya template aktif ("${duplicate.name}"). Nonaktifkan atau hapus dulu yang lama sebelum bikin yang baru — 1 produk cuma boleh 1 template aktif, biar export PDF agent nggak ambigu.`
-      );
+      toast.error(`${produkLabel} sudah punya template aktif ("${duplicate.name}"). Nonaktifkan atau hapus dulu yang lama sebelum bikin yang baru — 1 produk cuma boleh 1 template aktif, biar export PDF agent nggak ambigu.`);
       return;
     }
 
     setIsSubmitting(true);
-    setErrorMsg("");
 
     const res = await createTemplate(formName, formDescription, formProductId || null);
     setIsSubmitting(false);
 
     if (!res.success) {
-      setErrorMsg(res.message || "Gagal membuat template.");
+      toast.error(res.message || "Gagal membuat template.");
       return;
     }
 
@@ -114,13 +111,13 @@ export function PdfTemplatesTab() {
   };
 
   const handleDelete = async (template: PdfTemplate) => {
-    if (
-      !confirm(
-        `Hapus template "${template.name}"? Semua halaman & gambar di dalamnya ikut terhapus dan tidak bisa dikembalikan.`
-      )
-    ) {
-      return;
-    }
+    const ok = await confirmDialog({
+      title: `Hapus template "${template.name}"?`,
+      description: "Semua halaman & gambar di dalamnya ikut terhapus dan tidak bisa dikembalikan.",
+      confirmLabel: "Hapus template",
+      tone: "danger",
+    });
+    if (!ok) return;
 
     // Ambil daftar gambar yang dipakai SEBELUM baris halamannya kehapus
     // lewat cascade (ON DELETE CASCADE) — kalau nunggu setelah delete,
@@ -130,7 +127,7 @@ export function PdfTemplatesTab() {
 
     const res = await deleteTemplate(template.id);
     if (!res.success) {
-      alert(res.message);
+      toast.error("Template belum terhapus", { description: res.message });
       return;
     }
 
@@ -140,6 +137,7 @@ export function PdfTemplatesTab() {
     // "pilih aset yang sudah ada", tiap upload selalu jadi file baru).
     await Promise.all(imageUrls.map((url) => deletePdfAsset(url)));
 
+    toast.success(`Template "${template.name}" dihapus`);
     load();
   };
 
@@ -155,14 +153,18 @@ export function PdfTemplatesTab() {
         (t) => t.id !== template.id && t.product_id === template.product_id && t.is_active
       );
       if (duplicate) {
-        alert(
-          `Tidak bisa diaktifkan: produk ini sudah punya template aktif ("${duplicate.name}"). Nonaktifkan dulu yang itu, baru aktifkan template ini.`
-        );
+        toast.warning("Belum bisa diaktifkan", {
+          description: `Produk ini sudah punya template aktif ("${duplicate.name}"). Nonaktifkan yang itu dulu.`,
+          duration: 7000,
+        });
         return;
       }
     }
 
     await updateTemplate(template.id, { is_active: willBeActive });
+    toast.success(willBeActive ? "Template diaktifkan" : "Template dinonaktifkan", {
+      description: willBeActive ? "Agent memakai template ini saat export PDF." : undefined,
+    });
     load();
   };
 
@@ -266,8 +268,6 @@ export function PdfTemplatesTab() {
                   Kalau diisi, template ini otomatis disarankan saat agent menghitung produk tersebut.
                 </p>
               </div>
-
-              {errorMsg && <p className="text-xs text-red-500">{errorMsg}</p>}
 
               <motion.button
                 whileTap={{ scale: 0.96 }}

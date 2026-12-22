@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -39,7 +40,6 @@ export function AgentsTab() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isListLoading, setIsListLoading] = useState(true);
-  const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
   const [agentsList, setAgentsList] = useState<AgentData[]>([]);
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -61,20 +61,19 @@ export function AgentsTab() {
   const handleRegisterAgent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 8) {
-      setStatusMsg({ type: "error", text: "Kata sandi belum memenuhi syarat keamanan." });
+      toast.error("Kata sandi belum memenuhi syarat keamanan.");
       return;
     }
     setIsLoading(true);
-    setStatusMsg({ type: "", text: "" });
 
     const result = await registerNewAgent(email, password, fullName);
 
     if (result.success) {
-      setStatusMsg({ type: "success", text: result.message! });
+      toast.success(result.message!);
       setFullName(""); setEmail(""); setPassword("");
       fetchAgents();
     } else {
-      setStatusMsg({ type: "error", text: result.message! });
+      toast.error(result.message!);
     }
     setIsLoading(false);
   };
@@ -104,12 +103,6 @@ export function AgentsTab() {
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi Awal</label>
               <PasswordInput value={password} onChange={setPassword} />
             </div>
-            {statusMsg.text && (
-              <div className={`p-3 rounded-lg flex items-start gap-2 ${statusMsg.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
-                {statusMsg.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />}
-                <p className="text-xs font-medium">{statusMsg.text}</p>
-              </div>
-            )}
             <button type="submit" disabled={isLoading} className="w-full bg-primary text-primary-foreground text-sm font-medium rounded-lg py-2.5 hover:bg-primary/90 flex justify-center items-center disabled:opacity-70 mt-2">
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Buat Akun Sekarang"}
             </button>
@@ -270,24 +263,16 @@ export function AgentsTab() {
 function ResetPasswordModal({ agent, onClose }: { agent: AgentData; onClose: () => void }) {
   const [newPassword, setNewPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [msg, setMsg] = useState({ type: "", text: "" });
-
-  useEffect(() => {
-    if (!msg.text) return;
-    const t = setTimeout(() => setMsg({ type: "", text: "" }), 4000);
-    return () => clearTimeout(t);
-  }, [msg]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setMsg({ type: "", text: "" });
     const result = await resetAgentPassword(agent.id, newPassword);
     if (result.success) {
-      setMsg({ type: "success", text: result.message! });
+      toast.success(result.message!);
       setTimeout(onClose, 1200);
     } else {
-      setMsg({ type: "error", text: result.message! });
+      toast.error(result.message!);
     }
     setIsSubmitting(false);
   };
@@ -299,11 +284,6 @@ function ResetPasswordModal({ agent, onClose }: { agent: AgentData; onClose: () 
       </p>
       <form onSubmit={handleSubmit} className="space-y-4">
         <PasswordInput value={newPassword} onChange={setNewPassword} />
-        {msg.text && (
-          <div className={`p-3 rounded-lg text-xs font-medium flex items-center gap-2 ${msg.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
-            {msg.type === "success" ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />} {msg.text}
-          </div>
-        )}
         <button
           type="submit"
           disabled={isSubmitting || newPassword.length < 8}
@@ -331,25 +311,17 @@ function EditAgentModal({
   const [fullName, setFullName] = useState(agent.full_name);
   const [agencyTeam, setAgencyTeam] = useState(agent.agency_team === "Belum masuk tim" ? "" : agent.agency_team);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [msg, setMsg] = useState({ type: "", text: "" });
-
-  useEffect(() => {
-    if (!msg.text) return;
-    const t = setTimeout(() => setMsg({ type: "", text: "" }), 4000);
-    return () => clearTimeout(t);
-  }, [msg]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setMsg({ type: "", text: "" });
     const result = await updateAgentProfile(agent.id, { full_name: fullName, agency_team: agencyTeam });
     if (result.success) {
-      setMsg({ type: "success", text: result.message! });
+      toast.success(result.message!);
       onSaved();
       setTimeout(onClose, 900);
     } else {
-      setMsg({ type: "error", text: result.message! });
+      toast.error(result.message!);
     }
     setIsSubmitting(false);
   };
@@ -377,11 +349,6 @@ function EditAgentModal({
             className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
           />
         </div>
-        {msg.text && (
-          <div className={`p-3 rounded-lg text-xs font-medium flex items-center gap-2 ${msg.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
-            {msg.type === "success" ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />} {msg.text}
-          </div>
-        )}
         <button
           type="submit"
           disabled={isSubmitting}
@@ -408,25 +375,18 @@ function DeleteAgentModal({
 }) {
   const [confirmText, setConfirmText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [msg, setMsg] = useState({ type: "", text: "" });
-
-  useEffect(() => {
-    if (!msg.text) return;
-    const t = setTimeout(() => setMsg({ type: "", text: "" }), 4000);
-    return () => clearTimeout(t);
-  }, [msg]);
 
   const canDelete = confirmText.trim() === agent.full_name.trim();
 
   const handleDelete = async () => {
     setIsSubmitting(true);
-    setMsg({ type: "", text: "" });
     const result = await deleteAgent(agent.id);
     if (result.success) {
+      toast.success(`Akun ${agent.full_name} dihapus`);
       onDeleted();
       onClose();
     } else {
-      setMsg({ type: "error", text: result.message! });
+      toast.error(result.message!);
       setIsSubmitting(false);
     }
   };
@@ -446,11 +406,6 @@ function DeleteAgentModal({
         className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-400 outline-none mb-4"
         placeholder={agent.full_name}
       />
-      {msg.text && (
-        <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium mb-4 flex items-center gap-2">
-          <AlertCircle size={14} /> {msg.text}
-        </div>
-      )}
       <div className="flex gap-3">
         <button
           onClick={onClose}

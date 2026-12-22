@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -48,11 +49,9 @@ export default function CalculatorPage() {
 
   const [isCalculating, setIsCalculating] = useState(false);
   const [result, setResult] = useState<PremiCalculatorResult | null>(null);
-  const [errorMsg, setErrorMsg] = useState("");
 
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [allSaved, setAllSaved] = useState(false);
-  const [saveMsg, setSaveMsg] = useState("");
 
   const [sessions, setSessions] = useState<CalculationSession[]>([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
@@ -92,17 +91,6 @@ export default function CalculatorPage() {
   }, [selectedProductId]);
 
   // Pesan otomatis hilang setelah beberapa detik
-  useEffect(() => {
-    if (!errorMsg) return;
-    const t = setTimeout(() => setErrorMsg(""), 4000);
-    return () => clearTimeout(t);
-  }, [errorMsg]);
-
-  useEffect(() => {
-    if (!saveMsg) return;
-    const t = setTimeout(() => setSaveMsg(""), 4000);
-    return () => clearTimeout(t);
-  }, [saveMsg]);
 
   const handleFormChange = (key: string, value: string) => {
     setFormValues((prev) => ({ ...prev, [key]: value }));
@@ -110,12 +98,11 @@ export default function CalculatorPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg("");
 
-    if (!selectedProductId || !selectedProduct) return setErrorMsg("Pilih produk terlebih dahulu.");
+    if (!selectedProductId || !selectedProduct) return toast.error("Pilih produk terlebih dahulu.");
 
     const validationError = validateDynamicForm(selectedProduct.input_schema, formValues);
-    if (validationError) return setErrorMsg(validationError);
+    if (validationError) return toast.error(validationError);
 
     setIsCalculating(true);
     setResult(null);
@@ -125,7 +112,7 @@ export default function CalculatorPage() {
       const res = await calculatePremi(selectedProductId, formValues);
       setResult(res);
     } catch (err: any) {
-      setErrorMsg(err.message || "Gagal menghitung premi.");
+      toast.error(err.message || "Gagal menghitung premi.");
     } finally {
       setIsCalculating(false);
     }
@@ -134,7 +121,6 @@ export default function CalculatorPage() {
   const handleSaveAll = async () => {
     if (!result) return;
     setIsSavingAll(true);
-    setSaveMsg("");
 
     // Field standar (nama, usia, gender, masa setor, UP) dipetakan ke kolom
     // calculation_history kalau ada di form; produk dengan field berbeda
@@ -162,10 +148,10 @@ export default function CalculatorPage() {
 
     if (res.success) {
       setAllSaved(true);
-      setSaveMsg(res.message);
+      toast.success(res.message || "Hasil tersimpan", { description: "Lihat di Riwayat Perhitungan Saya di bawah." });
       loadHistory();
     } else {
-      setErrorMsg(res.message || "Gagal menyimpan.");
+      toast.error(res.message || "Gagal menyimpan.");
     }
     setIsSavingAll(false);
   };
@@ -237,16 +223,6 @@ export default function CalculatorPage() {
         )}
 
         <AnimatePresence>
-          {errorMsg && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="flex items-center gap-2 p-3.5 rounded-xl bg-red-50 text-red-700 text-sm overflow-hidden"
-            >
-              <AlertCircle size={16} className="shrink-0" /> {errorMsg}
-            </motion.div>
-          )}
         </AnimatePresence>
 
         <motion.button
@@ -331,16 +307,6 @@ export default function CalculatorPage() {
             </div>
 
             <AnimatePresence>
-              {saveMsg && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="px-5 py-2.5 bg-emerald-50 text-emerald-700 text-xs font-medium overflow-hidden"
-                >
-                  {saveMsg}
-                </motion.div>
-              )}
             </AnimatePresence>
 
             <div className="overflow-x-auto">

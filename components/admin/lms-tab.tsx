@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -47,7 +49,6 @@ export function LmsTab() {
   const [category, setCategory] = useState("");
   const [chapters, setChapters] = useState<ChapterFormRow[]>([{ ...emptyChapter }]);
   const [submitting, setSubmitting] = useState<null | "draft" | "publish">(null);
-  const [statusMsg, setStatusMsg] = useState<{ type: string; text: string }>({ type: "", text: "" });
 
   const [existingModules, setExistingModules] = useState<TrainingModule[]>([]);
   const [isListLoading, setIsListLoading] = useState(true);
@@ -90,7 +91,6 @@ export function LmsTab() {
         existingUrl: c.url,
       }))
     );
-    setStatusMsg({ type: "", text: "" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -110,23 +110,27 @@ export function LmsTab() {
 
   const submit = async (publish: boolean) => {
     if (!moduleTitle.trim()) {
-      setStatusMsg({ type: "error", text: "Judul materi wajib diisi." });
+      toast.error("Judul materi wajib diisi.");
       return;
     }
     if (!selectedCategory) {
-      setStatusMsg({ type: "error", text: "Pilih kategori dulu (buat di tab Kategori Materi)." });
+      toast.error("Pilih kategori dulu (buat di tab Kategori Materi).");
       return;
     }
     for (let i = 0; i < chapters.length; i++) {
       const chap = chapters[i];
       if (!chap.title.trim() || !(chap.file || chap.existingUrl)) {
-        setStatusMsg({ type: "error", text: `Bab ${i + 1} belum lengkap judul atau file-nya.` });
+        toast.error(`Bab ${i + 1} belum lengkap judul atau file-nya.`);
         return;
       }
     }
 
     setSubmitting(publish ? "publish" : "draft");
-    setStatusMsg({ type: "", text: "" });
+    // Upload file bisa makan waktu — pop-up "sedang mengunggah" yang sama
+    // lalu berubah jadi hasil akhirnya (id yang sama).
+    const toastId = toast.loading(publish ? "Mengunggah & menerbitkan materi…" : "Menyimpan draft materi…", {
+      description: "Jangan tutup halaman ini sampai selesai.",
+    });
     const moduleType = chapters.every((c) => c.type === "video") ? "video" : "slide";
 
     const result = isEditing
@@ -153,7 +157,14 @@ export function LmsTab() {
         );
 
     setSubmitting(null);
-    setStatusMsg({ type: result.success ? "success" : "error", text: result.message });
+    if (result.success) {
+      toast.success(result.message, {
+        id: toastId,
+        description: publish ? "Materi sudah tampil di menu agent." : "Draft hanya terlihat oleh admin.",
+      });
+    } else {
+      toast.error("Materi belum tersimpan", { id: toastId, description: result.message });
+    }
     if (result.success) {
       resetForm();
       loadData();
@@ -163,23 +174,28 @@ export function LmsTab() {
   const runRowAction = async (moduleId: string, action: () => Promise<{ success: boolean; message?: string }>) => {
     setBusyModuleId(moduleId);
     const result = await action();
-    if (!result.success) setStatusMsg({ type: "error", text: result.message || "Gagal." });
+    if (!result.success) toast.error(result.message || "Gagal.");
     await loadData();
     setBusyModuleId(null);
   };
 
   const handleDelete = async (mod: TrainingModule) => {
-    if (!confirm(`Hapus materi "${mod.title}"? Semua file di dalamnya akan ikut terhapus.`)) return;
-    setStatusMsg({ type: "", text: "" });
+    const ok = await confirmDialog({
+      title: `Hapus materi "${mod.title}"?`,
+      description: "Semua bab dan file di dalamnya ikut terhapus, termasuk progres belajar agent. Tidak bisa dibatalkan.",
+      confirmLabel: "Hapus materi",
+      tone: "danger",
+    });
+    if (!ok) return;
     setBusyModuleId(mod.id);
     const result = await deleteTrainingModule(mod.id);
     setBusyModuleId(null);
     if (result.success) {
       if (editingModuleId === mod.id) resetForm();
-      setStatusMsg({ type: "success", text: `Materi "${mod.title}" berhasil dihapus.` });
+      toast.success(`Materi "${mod.title}" berhasil dihapus.`);
       loadData();
     } else {
-      setStatusMsg({ type: "error", text: result.message || "Gagal menghapus materi." });
+      toast.error(result.message || "Gagal menghapus materi.");
     }
   };
 
@@ -212,7 +228,6 @@ export function LmsTab() {
               type="button"
               onClick={() => {
                 resetForm();
-                setStatusMsg({ type: "", text: "" });
               }}
               className="flex items-center gap-1 text-xs font-semibold hover:text-amber-900"
             >
@@ -358,23 +373,6 @@ export function LmsTab() {
         </div>
 
         <AnimatePresence>
-          {statusMsg.text && (
-            <motion.div
-              initial={{ opacity: 0, y: -8, height: 0 }}
-              animate={{ opacity: 1, y: 0, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25 }}
-              role="status"
-              className={`flex items-center gap-2 p-4 rounded-xl text-sm border overflow-hidden ${
-                statusMsg.type === "success"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-red-50 text-red-700 border-red-200"
-              }`}
-            >
-              {statusMsg.type === "success" && <CheckCircle size={18} className="shrink-0" />}
-              <span>{statusMsg.text}</span>
-            </motion.div>
-          )}
         </AnimatePresence>
 
         <div className="flex flex-col-reverse sm:flex-row gap-2">

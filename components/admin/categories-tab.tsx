@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "sonner";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 
@@ -29,7 +31,6 @@ export function CategoriesTab() {
   const [moduleCounts, setModuleCounts] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const load = useCallback(async () => {
     const [tree, modules] = await Promise.all([fetchContentStructure(), fetchModules()]);
@@ -48,10 +49,9 @@ export function CategoriesTab() {
   // Jalankan satu aksi, tampilkan hasilnya, lalu muat ulang dari database.
   const run = async (key: string, action: () => Promise<ActionResult>, successText?: string) => {
     setBusyKey(key);
-    setMessage(null);
     const result = await action();
-    if (!result.success) setMessage({ type: "error", text: result.message || "Gagal menyimpan." });
-    else if (successText) setMessage({ type: "success", text: successText });
+    if (!result.success) toast.error(result.message || "Gagal menyimpan.");
+    else if (successText) toast.success(successText);
     await load();
     setBusyKey(null);
     return result.success;
@@ -65,19 +65,6 @@ export function CategoriesTab() {
           Atur judul menu dan sub-bagian yang dilihat agent. Isi materinya diunggah di tab Materi Pelatihan.
         </p>
       </div>
-
-      {message && (
-        <div
-          role="status"
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            message.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          {message.text}
-        </div>
-      )}
 
       {isLoading ? (
         <div className="flex items-center gap-2 text-sm text-slate-400 py-8">
@@ -327,10 +314,14 @@ function CategoryRow({
         <button
           type="button"
           disabled={busy || count > 0}
-          onClick={() => {
-            if (confirm(`Hapus sub-bagian "${category.label}"?`)) {
-              run(category.key, () => deleteContentCategory(category.key), `Sub-bagian "${category.label}" dihapus.`);
-            }
+          onClick={async () => {
+            const ok = await confirmDialog({
+              title: `Hapus sub-bagian "${category.label}"?`,
+              description: "Sub-bagian ini hilang dari menu agent. Hanya bisa dihapus kalau sudah tidak berisi materi.",
+              confirmLabel: "Hapus",
+              tone: "danger",
+            });
+            if (ok) run(category.key, () => deleteContentCategory(category.key), `Sub-bagian "${category.label}" dihapus.`);
           }}
           aria-label="Hapus sub-bagian"
           title={count > 0 ? "Masih berisi materi — pindahkan materinya dulu" : "Hapus"}

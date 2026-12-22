@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Loader2, CheckCircle2, AlertCircle, ChevronDown, Trash2, Clock, Search, Target, Tag } from "lucide-react";
@@ -62,7 +64,6 @@ export default function PlanPage() {
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [formError, setFormError] = useState("");
 
   const [clientName, setClientName] = useState("");
   const [clientContact, setClientContact] = useState("");
@@ -106,13 +107,11 @@ export default function PlanPage() {
     setProductId("");
     setAppointmentDate("");
     setNotes("");
-    setFormError("");
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    setFormError("");
 
     const res = await createProspect({
       clientName,
@@ -124,11 +123,16 @@ export default function PlanPage() {
 
     setIsSaving(false);
     if (res.success) {
+      toast.success(`Prospek ${clientName} ditambahkan`, {
+        description: appointmentDate
+          ? "Email pengingat dikirim sehari sebelum janji temu."
+          : "Atur tanggal janji temu kapan saja dari daftar prospek.",
+      });
       resetForm();
       setShowAddForm(false);
       loadData();
     } else {
-      setFormError(res.message || "Gagal menambahkan prospek.");
+      toast.error(res.message || "Gagal menambahkan prospek.");
     }
   };
 
@@ -167,6 +171,11 @@ export default function PlanPage() {
     });
     setStatusSavingId(null);
 
+    if (!res.success) {
+      toast.error("Status belum tersimpan", { description: res.message || "Coba lagi sebentar lagi." });
+      return;
+    }
+    toast.success("Status prospek diperbarui");
     if (res.success) {
       const rows = await getProspectHistory(prospectId);
       setHistory((cur) => ({ ...cur, [prospectId]: rows }));
@@ -176,8 +185,19 @@ export default function PlanPage() {
   };
 
   const handleDelete = async (prospectId: string) => {
-    if (!confirm("Hapus prospek ini? Riwayatnya juga akan ikut terhapus.")) return;
-    await deleteProspect(prospectId);
+    const ok = await confirmDialog({
+      title: "Hapus prospek ini?",
+      description: "Riwayat status dan janji temunya juga ikut terhapus. Tindakan ini tidak bisa dibatalkan.",
+      confirmLabel: "Hapus prospek",
+      tone: "danger",
+    });
+    if (!ok) return;
+    const res = await deleteProspect(prospectId);
+    if (res && res.success === false) {
+      toast.error("Prospek belum terhapus", { description: res.message || "Coba lagi sebentar lagi." });
+      return;
+    }
+    toast.success("Prospek dihapus");
     setExpandedId(null);
     loadData();
   };
@@ -287,12 +307,6 @@ export default function PlanPage() {
                   placeholder="Catatan tambahan..."
                 />
               </div>
-
-              {formError && (
-                <div className="flex items-center gap-2 text-red-600 text-xs font-medium">
-                  <AlertCircle className="w-4 h-4 shrink-0" /> {formError}
-                </div>
-              )}
 
               <div className="flex justify-end gap-2 pt-1">
                 <button
