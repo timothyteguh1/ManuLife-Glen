@@ -1,11 +1,10 @@
-import { supabase } from "@/lib/supabase";
+import { supabase, currentUser } from "@/lib/supabase";
 
 // ------------------------------------------------------------
 // Ambil profil lengkap user yang sedang login
 // ------------------------------------------------------------
 export async function fetchMyProfile() {
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
+  const user = await currentUser();
   if (!user) return null;
 
   const { data, error } = await supabase
@@ -29,8 +28,7 @@ export async function fetchMyProfile() {
 // ------------------------------------------------------------
 export async function uploadAvatar(file: File) {
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const user = userData.user;
+    const user = await currentUser();
     if (!user) throw new Error("Sesi login tidak ditemukan.");
 
     if (file.size > 5 * 1024 * 1024) {
@@ -71,8 +69,7 @@ export async function uploadAvatar(file: File) {
 // ------------------------------------------------------------
 export async function updateMyProfile(data: { full_name?: string; agency_team?: string; phone_number?: string }) {
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const user = userData.user;
+    const user = await currentUser();
     if (!user) throw new Error("Sesi login tidak ditemukan.");
 
     const { error } = await supabase.from("profiles").update(data).eq("id", user.id);

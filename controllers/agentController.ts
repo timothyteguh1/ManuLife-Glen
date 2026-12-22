@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase, currentUser } from "@/lib/supabase";
 import type { TrainingModule, AgentProgress, ModuleWithProgress } from "@/types";
 
 const VIDEO_COMPLETE_THRESHOLD = 90; // persen minimal tonton video dianggap selesai
@@ -42,8 +42,8 @@ export async function fetchModuleById(moduleId: string): Promise<TrainingModule 
 export async function fetchProgressForModule(
   moduleId: string
 ): Promise<Record<number, AgentProgress>> {
-  const { data: userData } = await supabase.auth.getUser();
-  const agentId = userData.user?.id;
+  const user = await currentUser();
+  const agentId = user?.id;
   if (!agentId) return {};
 
   const { data, error } = await supabase
@@ -92,8 +92,8 @@ export async function updatePdfProgress(
   currentPage: number,
   totalPages: number
 ): Promise<{ success: boolean; isCompleted: boolean }> {
-  const { data: userData } = await supabase.auth.getUser();
-  const agentId = userData.user?.id;
+  const user = await currentUser();
+  const agentId = user?.id;
   if (!agentId) return { success: false, isCompleted: false };
 
   // Ambil progress lama supaya last_page_read tidak pernah mundur
@@ -153,8 +153,8 @@ export async function updateVideoProgress(
   chapterId: number,
   currentWatchPercentage: number
 ): Promise<{ success: boolean; isCompleted: boolean }> {
-  const { data: userData } = await supabase.auth.getUser();
-  const agentId = userData.user?.id;
+  const user = await currentUser();
+  const agentId = user?.id;
   if (!agentId) return { success: false, isCompleted: false };
 
   const { data: existing } = await supabase

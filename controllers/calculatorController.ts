@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase, currentUser } from "@/lib/supabase";
 import type { Plan, Gender, DynamicFormValues, PremiCalculatorResult } from "@/types";
 
 // Generator UUID v4 sederhana tanpa bergantung ke crypto.randomUUID()
@@ -27,8 +27,8 @@ interface SaveCalculationInput {
 
 export async function saveCalculationHistory(input: SaveCalculationInput) {
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const agentId = userData.user?.id;
+    const user = await currentUser();
+    const agentId = user?.id;
     if (!agentId) throw new Error("Sesi login tidak ditemukan.");
 
     const { error } = await supabase.from("calculation_history").insert({
@@ -64,8 +64,8 @@ export async function saveCalculationHistoryBulk(inputs: SaveCalculationInput[])
       return { success: true, message: "Tidak ada data untuk disimpan.", savedCount: 0 };
     }
 
-    const { data: userData } = await supabase.auth.getUser();
-    const agentId = userData.user?.id;
+    const user = await currentUser();
+    const agentId = user?.id;
     if (!agentId) throw new Error("Sesi login tidak ditemukan.");
 
     // Satu session_id untuk seluruh baris dalam sesi hitung ini, supaya
@@ -131,8 +131,8 @@ export interface CalculationSession {
 
 // Ambil riwayat mentah (flat, tidak dikelompokkan) — dipakai kalau butuh data per baris
 export async function fetchMyCalculationHistory(): Promise<CalculationHistoryRow[]> {
-  const { data: userData } = await supabase.auth.getUser();
-  const agentId = userData.user?.id;
+  const user = await currentUser();
+  const agentId = user?.id;
   if (!agentId) return [];
 
   const { data, error } = await supabase

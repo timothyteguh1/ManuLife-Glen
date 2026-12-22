@@ -44,9 +44,14 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
-  // 2. Ambil data user yang sedang login (getUser memverifikasi token ke
-  //    server Supabase, bukan sekadar membaca cookie).
-  const { data: { user } } = await supabase.auth.getUser();
+  // 2. Siapa yang login? getClaims() memverifikasi tanda tangan JWT
+  //    (ES256) secara lokal dengan kunci publik Supabase yang di-cache —
+  //    tanpa bolak-balik ke server Auth di setiap pindah halaman, seperti
+  //    getUser() dulu. Token kedaluwarsa tetap di-refresh otomatis.
+  //    Akun yang dihapus/dinonaktifkan tetap tertangkap oleh cek profil
+  //    di langkah 4 (profil hilang / is_active = false).
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
 
   const path = request.nextUrl.pathname;
   const isProtected = path === '/' || path.startsWith('/admin') || path.startsWith('/agent');

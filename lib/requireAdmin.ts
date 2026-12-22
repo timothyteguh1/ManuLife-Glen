@@ -24,12 +24,12 @@ export async function requireAdmin(): Promise<{ userId: string }> {
   // tunduk pada RLS milik user itu sendiri.
   const supabase = await createSupabaseServerClient();
 
-  // getUser() (bukan getSession()) — memverifikasi token ke server
-  // Supabase, bukan cuma membaca isi cookie yang bisa dipalsukan.
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // getClaims() (bukan getSession()) — memverifikasi tanda tangan JWT,
+  // jadi isi cookie yang dipalsukan ditolak. Verifikasinya lokal dengan
+  // kunci publik ES256 Supabase (tanpa bolak-balik ke server Auth).
+  // Status admin & aktif tetap dicek langsung ke tabel profiles di bawah.
+  const { data: claimsData, error } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
   if (error || !user) {
     throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
   }

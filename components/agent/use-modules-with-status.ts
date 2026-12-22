@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchModules } from "@/controllers/agentController";
-import { supabase } from "@/lib/supabase";
+import { supabase, currentUser } from "@/lib/supabase";
 import type { TrainingModule } from "@/types";
 
 export type ModuleStatus = "completed" | "in_progress" | "not_started";
@@ -24,8 +24,8 @@ export function useModulesWithStatus() {
     let cancelled = false;
     (async () => {
       const rawModules = await fetchModules();
-      const { data: userData } = await supabase.auth.getUser();
-      const agentId = userData.user?.id;
+      const user = await currentUser();
+      const agentId = user?.id;
 
       let progressRows: { module_id: string; chapter_id: number; is_completed: boolean }[] = [];
       if (agentId) {

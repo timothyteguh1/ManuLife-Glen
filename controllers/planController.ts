@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase, currentUser } from "@/lib/supabase";
 import type { Prospect, ProspectStatus, ProspectStatusHistoryRow, ProspectWithProduct } from "@/types";
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -17,8 +17,8 @@ export interface CreateProspectInput {
 // Ikut join nama produk (kalau ada) biar nggak perlu fetch produk terpisah
 // cuma buat nampilin nama di card.
 export async function getMyProspects(): Promise<ProspectWithProduct[]> {
-  const { data: userData } = await supabase.auth.getUser();
-  const agentId = userData.user?.id;
+  const user = await currentUser();
+  const agentId = user?.id;
   if (!agentId) return [];
 
   const { data, error } = await supabase
@@ -46,8 +46,8 @@ export async function getMyProspects(): Promise<ProspectWithProduct[]> {
 // setengah jalan.
 export async function createProspect(input: CreateProspectInput) {
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const agentId = userData.user?.id;
+    const user = await currentUser();
+    const agentId = user?.id;
     if (!agentId) throw new Error("Sesi login tidak ditemukan.");
 
     if (!input.clientName.trim()) throw new Error("Nama klien wajib diisi.");

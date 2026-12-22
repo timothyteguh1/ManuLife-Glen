@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Loader2, BookOpen, CheckCircle2 } from "lucide-react";
 
 import { fetchModules } from "@/controllers/agentController";
-import { supabase } from "@/lib/supabase";
+import { supabase, currentUser } from "@/lib/supabase";
 import type { TrainingModule } from "@/types";
 
 export function ModuleList() {
@@ -18,8 +18,8 @@ export function ModuleList() {
       const mods = await fetchModules();
       setModules(mods);
 
-      const { data: userData } = await supabase.auth.getUser();
-      const agentId = userData.user?.id;
+      const user = await currentUser();
+      const agentId = user?.id;
       if (agentId) {
         const { data: progress } = await supabase
           .from("agent_progress")
